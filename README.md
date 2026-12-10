@@ -57,3 +57,9 @@ The previous homepage is preserved in branch `backup/arcade-before-app-migration
 ## Grand Musical Parade cabinet
 
 The front row and Games category feature a dedicated forest-green and brass cabinet with paper-theatre animal artwork. Its live HTML marquee and game-board screen link directly to the public game. The catalog, search, favorites, detail dialog and simple directory share that destination. The artwork is generated for this project; the screen reuses the game’s existing illustrated board. The game itself remains hosted on its public Site.
+
+## Christmas Feud mirror
+
+[Play Christmas Feud on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/) · [Print all three answer keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf)
+
+The papercut holiday theater edition includes all three original games, answer reveals, strikes and buzzer audio, steals, Fast Money, and the six-page answer PDF. Runtime files in `apps/christmas-feud/` mirror the Sites source commit `d2bc3672f1c22161a27101603ec8a588cdd45a60` byte for byte. Companion source is in `source/christmas-feud/`. Browser-saved game progress is separate from the original Site.

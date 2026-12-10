@@ -1,0 +1,202 @@
+import {ORIGINAL_PACKS} from './data.js';
+import {copy,createGame,validatePack,transition,roundPot,totals,fastPoints,remainingTime,fastComplete} from './engine.js';
+import {paperScene,answerPDF} from './paper-view.js';
+
+const $ = selector => document.querySelector(selector);
+const h = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons = {
+ tree:'<path d="m12 2-7 9h4l-6 8h18l-6-8h4z"/><path d="M12 19v3"/><path d="m9 13 6 3"/>',
+ gift:'<rect x="3" y="9" width="18" height="4" rx="1"/><path d="M5 13v8h14v-8M12 9v12"/><path d="M12 9H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/>',
+ music:'<path d="M10 17V5l10-2v12M10 9l10-2"/><ellipse cx="7" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>',
+ volume:'<path d="m11 4-6 5H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/>',
+ mute:'<path d="m11 4-6 5H2v6h3l6 5zM16 9l6 6M22 9l-6 6"/>',
+ expand:'<path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>',
+ people:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-4a6 6 0 0 1 12 0v4M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 4v4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ play:'<path d="m8 4 12 8-12 8z"/>',
+ pause:'<path d="M8 4v16M16 4v16"/>',
+ edit:'<path d="m15 4 5 5M4 20l5-1L21 7a3.5 3.5 0 0 0-5-5L4 14z"/>',
+ check:'<path d="m5 12 4 4L20 5"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ undo:'<path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12"/>',
+ settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="16" cy="17" r="3" fill="currentColor"/>',
+ trophy:'<path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5M17 5h4v2a5 5 0 0 1-5 5M12 13v5M7 21h10M9 18h6v3"/>',
+ key:'<circle cx="7" cy="8" r="4"/><path d="m10 11 10 10M16 17l3-3M19 20l3-3"/>',
+ screen:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 22h8M12 17v5"/>',
+ plus:'<path d="M12 4v16M4 12h16"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+ upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9 8a3 3 0 0 1 6 0c0 2-3 2-3 5M12 17h.01"/>',
+ home:'<path d="m3 10 9-8 9 8M5 9v12h14V9M10 21v-7h4v7"/>'
+};
+const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||icons.gift}</svg>`;
+const btn = (action,label,cls='secondary',extra='') => `<button class="${cls}" data-action="${action}" ${extra}>${label}</button>`;
+const STORAGE='christmas-feud-session-v1', PACKS='christmas-feud-packs-v1', PREFS='christmas-feud-preferences-v1';
+const audience = new URLSearchParams(location.search).get('screen')==='audience';
+if(audience)document.body.classList.add('audience');
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
+let storageWarning=false;
+function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{if(!storageWarning){storageWarning=true;toast('Saving is unavailable in this browser. Keep this tab open and export edited games.');}return false;}}
+let customs=read(PACKS,[]);try{customs=customs.map(validatePack);}catch{customs=[];}
+const packs=()=>[...ORIGINAL_PACKS.map(p=>customs.find(c=>c.id===p.id)||p),...customs.filter(c=>!ORIGINAL_PACKS.some(p=>p.id===c.id))];
+let prefs={muted:false,volume:.55,...read(PREFS,{})};
+let loaded=read(STORAGE,null),state=null,history=[];
+try{if(loaded?.state?.version===1){validatePack(loaded.state.pack);totals(loaded.state);state=loaded.state;history=(loaded.history||[]).slice(-45);}}catch{state=null;history=[];}
+let view=audience?'game':'home',selectedPack=null,freshIndex=null,editorDraft=null,editorDirty=false,toastTimer,strikeTimer,channel;
+try{channel=new BroadcastChannel('christmas-feud-live-v1');}catch{}
+function persist(){if(audience)return;save(STORAGE,{state,history:history.slice(-45)});channel?.postMessage({kind:'state',state});}
+function dispatch(action,{record=true}={}){
+ if(!state||audience)return false;
+ const next=transition(state,{now:Date.now(),...action});
+ if(JSON.stringify(next)===JSON.stringify(state))return false;
+ if(record){history.push(copy(state));if(history.length>45)history.shift();}
+ state=next;persist();render();return true;
+}
+function group(actions){if(!state||audience)return;const before=copy(state);for(const a of actions)state=transition(state,{now:Date.now(),...a});history.push(before);persist();render();}
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3500);}
+const sounds=Object.fromEntries(['theme','applause','crowd','strike','reveal'].map(n=>{const a=new Audio(`./assets/${n}.mp3`);a.preload='auto';return [n,a];}));
+let audioContext;
+function primeAudio(){
+ if(audience||prefs.muted||prefs.volume<=0)return;
+ try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass&&!audioContext)audioContext=new AudioContextClass();if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});}catch{}
+}
+function fallbackBuzzer(){
+ if(!audioContext||prefs.muted||prefs.volume<=0){toast('Sound could not play. Check Sound volume in Teacher Menu and your device volume.');return;}
+ const play=()=>{
+  const start=audioContext.currentTime+.01,output=audioContext.createGain(),filter=audioContext.createBiquadFilter();
+  filter.type='lowpass';filter.frequency.value=900;filter.connect(output);output.connect(audioContext.destination);
+  output.gain.setValueAtTime(0,start);output.gain.linearRampToValueAtTime(.13*prefs.volume,start+.025);output.gain.setValueAtTime(.13*prefs.volume,start+.55);output.gain.linearRampToValueAtTime(0,start+.65);
+  [150,185].forEach((hz,i)=>{const tone=audioContext.createOscillator();tone.type='sawtooth';tone.frequency.value=hz;tone.connect(filter);tone.start(start);tone.stop(start+.67);tone.onended=()=>{tone.disconnect();if(i===1){filter.disconnect();output.disconnect();}};});
+ };
+ if(audioContext.state==='running')play();else audioContext.resume().then(play).catch(()=>toast('Use Turn sound on in Teacher Menu to enable audio.'));
+}
+function sound(name){
+ if(audience)return;
+ if(prefs.muted){if(name==='strike')toast('Sound is muted. Open Teacher Menu and select Turn sound on.');return;}
+ if(prefs.volume<=0){if(name==='strike')toast('Sound volume is zero. Raise it in Teacher controls.');return;}
+ primeAudio();const a=sounds[name];if(!a)return;
+ const failed=()=>{if(name==='strike')fallbackBuzzer();else toast('Audio could not play. Open Teacher Menu and try Test buzzer.');};
+ try{a.pause();a.currentTime=0;a.volume=prefs.volume*(name==='theme'?.45:name==='strike'?1:.8);a.play().catch(failed);}catch{failed();}
+}
+function wrongAnswerFeedback(count=1){sound('strike');strikeEffect(count);channel?.postMessage({kind:'strike',count});}
+
+function stopSounds(){Object.values(sounds).forEach(a=>a.pause());}
+function strikeEffect(count){const el=$('#strike-overlay');el.innerHTML=Array(count).fill('<b>×</b>').join('');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(strikeTimer);strikeTimer=setTimeout(()=>el.classList.remove('show'),850);}
+function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const el=$('#confetti');el.innerHTML=Array.from({length:65},(_,i)=>`<i style="left:${(i*19.13)%100}%;animation-delay:${(i%8)*.1}s;animation-duration:${2.3+(i%10)*.12}s"></i>`).join('');setTimeout(()=>el.replaceChildren(),4500);}
+function openModal(title,body,footer='',cls=''){
+ const m=$('#modal');m.className=cls;m.innerHTML=`<div class="modal-header"><h2 id="modal-title">${h(title)}</h2>${btn('close-modal',icon('close'),'icon-button','aria-label="Close dialog"')}</div><div class="modal-body">${body}</div>${footer?`<div class="modal-footer">${footer}</div>`:''}`;
+ if(!m.open)m.showModal();
+}
+function closeModal(force=false){if(editorDirty&&!force&&!confirm('Discard your unsaved game edits?'))return;$('#modal').close();editorDraft=null;editorDirty=false;}
+$('#modal').addEventListener('cancel',e=>{if(editorDirty){e.preventDefault();closeModal();}});
+
+function render(){
+ $('#app').innerHTML=paperScene({state,view,selectedPack,packs:packs(),prefs,history,freshIndex,audience});
+ freshIndex=null;tickClock();requestAnimationFrame(fitPaperText);
+}
+function fitPaperText(){
+ document.querySelectorAll('.fit-paper-text').forEach(el=>{
+  let size=parseFloat(getComputedStyle(el).fontSize),minimum=el.classList.contains('paper-answer-text')?12:11;
+  for(let i=0;i<24&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)&&size>minimum;i++){size-=1;el.style.fontSize=size+'px';}
+ });
+}
+window.addEventListener('resize',()=>{document.querySelectorAll('.fit-paper-text').forEach(el=>el.style.fontSize='');requestAnimationFrame(fitPaperText);});
+function paperMenu(){
+ if(state&&view==='game'){teacherModal();return;}
+ openModal('Christmas Feud',`<p>Pick a game, name your teams, and give a captain control by tapping their scorecard.</p><div class="home-tools">${btn('rules','How to play','secondary')}${btn('editor','Edit games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${btn('intro','Play intro','secondary')}${answerPDF}</div>`,btn('close-modal','Back to the theater','primary'));
+}
+function rules(){openModal('How to play',`<h3>Main rounds</h3><ol><li><strong>Make two teams.</strong> Choose a captain for each team and rotate who answers, so everyone gets a turn.</li><li><strong>Start with a face-off.</strong> Read the question. The first captain to buzz in or raise a hand guesses. Reveal a matching answer. If it isn’t the top answer, let the other captain try to beat it. Use Wrong answer to play the buzzer during the face-off. These misses do not count toward a team’s three strikes. Tap the winning team’s score panel to give them control.</li><li><strong>Take turns guessing.</strong> Give each player about 5–10 seconds. Click a numbered panel for a correct answer, or press Strike for a miss.</li><li><strong>Three strikes means a steal.</strong> The other team gets one guess. Reveal a match and award the steal, or choose Steal missed to let the original team keep the round’s points.</li><li><strong>Bank the round.</strong> Award the points, reveal any remaining answers, and continue. Leftover reveals do not add points.</li></ol><h3>Fast Money</h3><p>Both teams write one answer to each question during the same countdown. Then select their answers to score them. The same response may score for both teams. No match earns zero.</p><h3>You’re the judge</h3><p>Accept equivalent wording, use the answer key when needed, and use Undo to reverse a mistake. Teacher settings let you rename teams and correct totals.</p><p class="note">Original question sets © 2013 Not Just for Elementary, adapted from your supplied classroom games. Point values are preserved from the original answer keys.</p>`,btn('close-modal','Got it','primary'));}
+function keyModal(){const r=state.rounds[state.currentRound],q=state.pack.rounds[state.currentRound];openModal(`Round ${state.currentRound+1} answer key`,`<p class="teacher-note">Teacher view · This key is visible in this window. Use the separate Audience screen on your classroom display to keep it private.</p><h3>${h(q.prompt)}</h3><div class="key-list">${q.answers.map((a,i)=>`<div class="key-row"><span>${i+1}</span><p>${h(a.text)}${a.aliases?`<small>Also accept: ${h(a.aliases)}</small>`:''}</p><b>${a.points}</b>${btn('key-reveal',r.revealed.includes(i)?'Shown':'Reveal','secondary small',`data-index="${i}" ${r.revealed.includes(i)||(r.phase==='steal'&&r.stealHit)?'disabled':''}`)}</div>`).join('')}</div>`,btn('close-modal','Back to board','primary'));}
+function teacherModal(){const ts=totals(state);openModal('Teacher controls',`<div class="teacher-tools">${state.screen==='round'?btn('key','Answer key','secondary'):''}${btn('home','All games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${answerPDF}<div class="round-picker">${state.pack.rounds.map((q,i)=>btn('round','Round '+(i+1),'secondary',`data-index="${i}"`)).join('')}${btn('fast','Fast Money','secondary')}</div></div><form id="teacher-form"><div class="team-fields">${[0,1].map(t=>`<div><label class="field">Team ${t+1} name<input name="name${t}" value="${h(state.teams[t])}" maxlength="28" required></label><label class="field">Team ${t+1} total<input name="score${t}" type="number" step="1" min="-99999" max="99999" value="${ts[t]}" required></label></div>`).join('')}</div><div class="team-fields"><label class="field">Fast Money time<select name="duration" ${state.fast.status==='running'?'disabled':''}>${[15,30,45,60,90,120].map(n=>`<option value="${n}" ${n===state.fast.duration?'selected':''}>${n} seconds</option>`).join('')}</select><small>${state.fast.status==='running'?'Pause the timer before changing its length.':'Changing the length resets the countdown.'}</small></label><label class="field">Sound volume<input name="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><small>Use Mute sound above to turn all audio off.</small></label></div></form><h3>Classroom display</h3><p>Open a separate audience window on a second display connected to this computer. Keep this host window on your own screen. Answers, points, and the timer stay in sync.</p><div class="teacher-actions">${btn('test-buzzer',`${icon('volume')} Test buzzer`,'secondary')}${btn('audience',`${icon('screen')} Open audience screen`,'secondary')}${state.screen==='round'?btn('reset-round','Reset this round','secondary danger'):''}${btn('editor',`${icon('edit')} Edit games`,'secondary')}</div><p class="note">Your game and question edits are saved in this browser. Export edited games to keep a backup or move them to another computer.</p>`,`<button class="primary" type="submit" form="teacher-form">Save settings</button>${btn('close-modal','Close','secondary')}`);}
+function resetRoundModal(){openModal('Reset this round?',`<p>This clears the answers, strikes, and awarded points for Round ${state.currentRound+1}. Other rounds and Fast Money stay as they are. You can undo this reset.</p>`,btn('confirm-reset-round','Reset round','primary')+btn('teacher','Keep playing','secondary'));}
+
+function newPack(){return {id:`custom-${Date.now()}`,title:'My classroom game',subtitle:'Made by you',description:'Your questions. Your classroom. Your game show.',icon:'gift',color:'green',rounds:[{prompt:'Write your first question here.',answers:[{text:'Top answer',points:50},{text:'Another answer',points:25}]}],fast:Array.from({length:5},(_,i)=>({prompt:`Fast Money question ${i+1}`,answers:[{text:'Top answer',points:50},{text:'Another answer',points:25}]}))};}
+function editor(packId){if(!editorDraft){editorDraft=copy(packs().find(p=>p.id===packId)||packs()[0]);editorDirty=false;}renderEditor();}
+function questionEditor(section,q,i){return `<div class="edit-question"><div class="edit-q-head"><b>${section==='rounds'?'ROUND':'FAST MONEY'} ${i+1}</b>${btn('remove-question',icon('close'),'icon-button',`data-section="${section}" data-index="${i}" aria-label="Remove ${section==='rounds'?'round':'Fast Money question'} ${i+1}" ${editorDraft[section].length<=1?'disabled':''}`)}</div><label class="field">Question<textarea rows="2" data-edit-section="${section}" data-edit-question="${i}" data-edit-property="prompt" maxlength="300">${h(q.prompt)}</textarea></label><div class="edit-answer-labels"><span>Answer</span><span>Points</span><span></span></div><div class="edit-answers">${q.answers.map((a,j)=>`<div class="edit-answer"><input value="${h(a.text)}" data-edit-section="${section}" data-edit-question="${i}" data-edit-answer="${j}" data-edit-property="text" maxlength="100" aria-label="Answer ${j+1} for ${section} question ${i+1}"><input type="number" min="0" max="999" step="1" value="${a.points}" data-edit-section="${section}" data-edit-question="${i}" data-edit-answer="${j}" data-edit-property="points" aria-label="Points for answer ${j+1}">${btn('remove-answer',icon('close'),'icon-button',`data-section="${section}" data-index="${i}" data-answer="${j}" aria-label="Remove answer ${j+1}" ${q.answers.length<=2?'disabled':''}`)}</div>`).join('')}</div>${btn('add-answer',`${icon('plus')} Add answer`,'text-button',`data-section="${section}" data-index="${i}" ${q.answers.length>=12?'disabled':''}`)}</div>`;}
+function renderEditor(){const d=editorDraft;openModal('Game editor',`<div class="editor"><div class="editor-top"><select id="editor-pack-select" aria-label="Choose game to edit">${packs().map(p=>`<option value="${h(p.id)}" ${p.id===d.id?'selected':''}>${h(p.title)}</option>`).join('')}${!packs().some(p=>p.id===d.id)?`<option value="${h(d.id)}" selected>${h(d.title)} · new</option>`:''}</select>${btn('new-pack',`${icon('plus')} New game`,'secondary small')}${btn('duplicate-pack','Duplicate','secondary small')}</div><p class="editor-description">Edits apply to new games and save in this browser. Export a backup to keep your question sets.</p><div class="team-fields"><label class="field">Game title<input data-edit-top="title" maxlength="60" value="${h(d.title)}"></label><label class="field">Card color<select data-edit-top="color"><option value="green" ${d.color==='green'?'selected':''}>Evergreen</option><option value="red" ${d.color==='red'?'selected':''}>Holly red</option><option value="gold" ${d.color==='gold'?'selected':''}>Christmas gold</option></select></label></div><label class="field">Short description<input data-edit-top="description" maxlength="240" value="${h(d.description)}"></label><section class="editor-section"><h3>Main rounds ${btn('add-question',`${icon('plus')} Add round`,'secondary small','data-section="rounds" '+(d.rounds.length>=12?'disabled':''))}</h3>${d.rounds.map((q,i)=>questionEditor('rounds',q,i)).join('')}</section><section class="editor-section"><h3>Fast Money ${btn('add-question',`${icon('plus')} Add question`,'secondary small','data-section="fast" '+(d.fast.length>=8?'disabled':''))}</h3>${d.fast.map((q,i)=>questionEditor('fast',q,i)).join('')}</section><div class="editor-bottom-actions">${btn('export-packs',`${icon('download')} Export all games`,'secondary small')}${btn('import-packs',`${icon('upload')} Import games`,'secondary small')}${ORIGINAL_PACKS.some(p=>p.id===d.id)?btn('restore-pack','Restore this original','text-button small'):btn('delete-pack','Delete this game','text-button small')}<input type="file" id="import-file" accept="application/json,.json" hidden></div></div>`,`<span class="editor-status" id="editor-status">${editorDirty?'Unsaved changes':'Ready to edit'}</span>${btn('close-modal','Close','secondary')}${btn('save-pack','Save game','primary')}`,'editor-dialog');}
+function dirty(){editorDirty=true;const s=$('#editor-status');if(s)s.textContent='Unsaved changes';}
+function editorChangeAllowed(){return !editorDirty||confirm('Discard your unsaved game edits?');}
+function savePack(){try{const valid=validatePack(editorDraft),next=[...customs.filter(p=>p.id!==valid.id),valid];if(!save(PACKS,next)){toast('Could not save the game. Export a backup before closing.');return;}customs=next;editorDraft=copy(valid);editorDirty=false;renderEditor();render();toast('Game saved. Your edits will appear in new games.');}catch(e){toast(e.message);}}
+function exportPacks(){let list=packs();try{if(editorDirty){const draft=validatePack(editorDraft);list=[...list.filter(p=>p.id!==draft.id),draft];}const blob=new Blob([JSON.stringify({format:'christmas-feud-v1',games:list},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Christmas-Feud-Games.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Your game backup is downloading.');}catch(e){toast(e.message);}}
+async function importPacks(file){if(!file)return;try{if(file.size>1000000)throw new Error('Choose a game file smaller than 1 MB.');const parsed=JSON.parse(await file.text()),list=Array.isArray(parsed.games)?parsed.games:[parsed];if(!list.length||list.length>30)throw new Error('Import between 1 and 30 games at a time.');const imported=list.map((p,i)=>validatePack({...p,id:`import-${Date.now()}-${i}`}));const next=[...customs,...imported];if(!save(PACKS,next))return;customs=next;editorDraft=copy(imported[0]);editorDirty=false;renderEditor();render();toast(`${imported.length} game${imported.length===1?'':'s'} imported as new copies.`);}catch(e){toast(e instanceof SyntaxError?'This file is not valid game JSON.':e.message);}}
+
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const action=el.dataset.action;
+ if(audience&&!['fullscreen','sound'].includes(action))return;
+ const i=Number(el.dataset.index),t=Number(el.dataset.team);
+ switch(action){
+  case 'paper-menu':paperMenu();break;
+  case 'start-form':$('#setup-form')?.requestSubmit();break;
+  case 'home':if($('#modal').open)closeModal(true);view='home';stopSounds();render();window.scrollTo(0,0);break;
+  case 'resume':view='game';render();break;
+  case 'select-pack':selectedPack=packs().find(p=>p.id===el.dataset.id);view='setup';render();window.scrollTo(0,0);break;
+  case 'replay':selectedPack=copy(state.pack);view='setup';render();window.scrollTo(0,0);break;
+  case 'intro':if(!sounds.theme.paused){sounds.theme.pause();toast('Intro stopped.');}else if(prefs.muted)toast('Turn sound on to play the intro.');else sound('theme');break;
+  case 'sound':prefs.muted=!prefs.muted;save(PREFS,prefs);if(prefs.muted)stopSounds();else sound('reveal');el.textContent=prefs.muted?'Turn sound on':'Mute sound';el.setAttribute('aria-label',prefs.muted?'Turn sound on':'Mute sound');el.setAttribute('aria-pressed',String(!prefs.muted));el.title=prefs.muted?'Sound off':'Sound on';break;
+  case 'fullscreen':try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Use your browser’s full-screen option.');}catch{toast('Use your browser’s full-screen option.');}break;
+  case 'rules':rules();break;
+  case 'close-modal':closeModal();break;
+  case 'round':dispatch({type:'GO_ROUND',index:i});if($('#modal').open)closeModal(true);break;
+  case 'fast':dispatch({type:'GO_FAST'});if($('#modal').open)closeModal(true);break;
+  case 'control':if(state?.screen==='round'){if(dispatch({type:'CONTROL',team:t}))sound('reveal');}break;
+  case 'reveal':case 'key-reveal':freshIndex=i;if(dispatch({type:'REVEAL',index:i}))sound('reveal');if(action==='key-reveal')keyModal();break;
+  case 'strike':if(state?.screen==='round'&&state.rounds[state.currentRound].phase==='faceoff'){wrongAnswerFeedback();}else if(dispatch({type:'STRIKE'})){wrongAnswerFeedback(state.rounds[state.currentRound].strikes);}break;
+  case 'test-buzzer':{const v=$('#teacher-form input[name=volume]');if(v){prefs.volume=Number(v.value);save(PREFS,prefs);}sound('strike');break;}
+  case 'miss-steal':if(dispatch({type:'MISS_STEAL'})){sound('strike');toast(`${state.teams[state.rounds[state.currentRound].control]} keep the points.`);}break;
+  case 'award':if(dispatch({type:'AWARD'})){sound('applause');celebrate();channel?.postMessage({kind:'celebrate'});}break;
+  case 'reveal-all':dispatch({type:'REVEAL_ALL'});sound('reveal');break;
+  case 'next':dispatch({type:'NEXT'});window.scrollTo(0,0);break;
+  case 'undo':if(history.length){state=history.pop();persist();render();toast('Last action undone.');}break;
+  case 'key':keyModal();break;
+  case 'teacher':teacherModal();break;
+  case 'audience':{const url=new URL(location.href);url.search='screen=audience';const w=window.open(url.href,'christmas-feud-audience');if(w){toast('Move the audience window to your classroom display.');setTimeout(persist,400);}else toast('Allow pop-ups for this site to open the audience display.');break;}
+  case 'reset-round':resetRoundModal();break;
+  case 'confirm-reset-round':dispatch({type:'RESET_ROUND'});closeModal(true);toast('This round has been reset.');break;
+  case 'timer-start':stopSounds();dispatch({type:'FAST_START'});break;
+  case 'timer-pause':dispatch({type:'FAST_PAUSE'});break;
+  case 'timer-reset':dispatch({type:'FAST_RESET_TIMER'});break;
+  case 'fast-score':dispatch({type:'FAST_SCORE'});window.scrollTo(0,0);break;
+  case 'results':if(state.rounds.some(r=>!r.award)){openModal('Some rounds are unscored','<p>Any round you haven’t awarded will count as zero. You can return to those rounds or finish with the current totals.</p>',btn('confirm-results','Finish with current totals','primary')+btn('close-modal','Return to game','secondary'));}else showResults();break;
+  case 'confirm-results':closeModal(true);showResults();break;
+  case 'editor':if(!editorChangeAllowed())break;editorDraft=null;editorDirty=false;editor();break;
+  case 'new-pack':if(editorChangeAllowed()){editorDraft=newPack();editorDirty=true;renderEditor();$('#modal').scrollTop=0;}break;
+  case 'duplicate-pack':editorDraft={...copy(editorDraft),id:`custom-${Date.now()}`,title:(editorDraft.title+' copy').slice(0,60)};editorDirty=true;renderEditor();$('#modal').scrollTop=0;break;
+  case 'add-question':{const sec=el.dataset.section;if(editorDraft[sec].length<(sec==='rounds'?12:8)){editorDraft[sec].push({prompt:'New question',answers:[{text:'Top answer',points:50},{text:'Another answer',points:25}]});dirty();renderEditor();}break;}
+  case 'remove-question':{const sec=el.dataset.section;if(editorDraft[sec].length>1&&confirm('Remove this question from your draft?')){editorDraft[sec].splice(i,1);dirty();renderEditor();}break;}
+  case 'add-answer':{const q=editorDraft[el.dataset.section][i];if(q.answers.length<12){q.answers.push({text:'New answer',points:0});dirty();renderEditor();}break;}
+  case 'remove-answer':{const q=editorDraft[el.dataset.section][i];if(q.answers.length>2){q.answers.splice(Number(el.dataset.answer),1);dirty();renderEditor();}break;}
+  case 'save-pack':savePack();break;
+  case 'export-packs':exportPacks();break;
+  case 'import-packs':if(editorChangeAllowed())$('#import-file').click();break;
+  case 'restore-pack':if(confirm('Restore this game’s original questions? Your saved edits to this game will be removed.')){const next=customs.filter(p=>p.id!==editorDraft.id);if(save(PACKS,next)){customs=next;editorDraft=copy(ORIGINAL_PACKS.find(p=>p.id===editorDraft.id));editorDirty=false;renderEditor();render();}}break;
+  case 'delete-pack':if(confirm('Delete this custom game? Your current game will stay playable.')){const next=customs.filter(p=>p.id!==editorDraft.id);if(save(PACKS,next)){customs=next;editorDraft=copy(packs()[0]);editorDirty=false;renderEditor();render();}}break;
+ }
+});
+function showResults(){if(dispatch({type:'RESULTS'})){sound('applause');celebrate();channel?.postMessage({kind:'celebrate'});window.scrollTo(0,0);}}
+document.addEventListener('submit',e=>{
+ if(e.target.id==='setup-form'){
+  e.preventDefault();const f=new FormData(e.target);state=createGame(selectedPack,[f.get('team0'),f.get('team1')],Number(f.get('duration')));history=[];view='game';stopSounds();persist();render();sound('reveal');window.scrollTo(0,0);
+ }else if(e.target.id==='teacher-form'){
+  e.preventDefault();const f=new FormData(e.target),duration=Number(f.get('duration'));prefs.volume=Number(f.get('volume'));save(PREFS,prefs);
+  const actions=[{type:'TEAMS',names:[f.get('name0'),f.get('name1')]},{type:'SET_TOTALS',scores:[Number(f.get('score0')),Number(f.get('score1'))]}];
+  if(duration&&duration!==state.fast.duration)actions.push({type:'DURATION',seconds:duration});group(actions);closeModal(true);toast('Teacher settings saved.');
+ }
+});
+document.addEventListener('input',e=>{
+ const el=e.target;if(!editorDraft)return;
+ if(el.dataset.editTop){editorDraft[el.dataset.editTop]=el.value;dirty();}
+ else if(el.dataset.editSection){const q=editorDraft[el.dataset.editSection][Number(el.dataset.editQuestion)],prop=el.dataset.editProperty;if(el.dataset.editAnswer!==undefined)q.answers[Number(el.dataset.editAnswer)][prop]=prop==='points'?Number(el.value):el.value;else q[prop]=el.value;dirty();}
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.fastTeam!==undefined){const top=window.scrollY;dispatch({type:'FAST_SELECT',team:Number(el.dataset.fastTeam),question:Number(el.dataset.fastQuestion),answer:Number(el.value)});window.scrollTo(0,top);$(`[data-fast-team="${el.dataset.fastTeam}"][data-fast-question="${el.dataset.fastQuestion}"]`)?.focus({preventScroll:true});sound('reveal');}
+ if(el.id==='editor-pack-select'){if(editorChangeAllowed()){editorDraft=copy(packs().find(p=>p.id===el.value));editorDirty=false;renderEditor();$('#modal').scrollTop=0;}else el.value=editorDraft.id;}
+ if(el.id==='import-file')importPacks(el.files[0]);
+});
+function tickClock(){if(!state)return;const rem=Math.ceil(remainingTime(state)/1000);document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=rem;el.closest('.clock,.paper-timer')?.classList.toggle('urgent',rem<=10&&state.fast.status==='running');});}
+setInterval(()=>{tickClock();if(!audience&&state?.fast.status==='running'&&remainingTime(state)===0){dispatch({type:'FAST_EXPIRE'},{record:false});sound('strike');toast('Time’s up! Pencils down.');}},150);
+function receiveState(incoming){if(!audience||!incoming)return;try{validatePack(incoming.pack);totals(incoming);state=incoming;view='game';render();}catch{}}
+if(channel){channel.onmessage=e=>{if(e.data.kind==='state')receiveState(e.data.state);else if(e.data.kind==='request'&&!audience)persist();else if(audience&&e.data.kind==='strike')strikeEffect(e.data.count);else if(audience&&e.data.kind==='celebrate')celebrate();};if(audience)channel.postMessage({kind:'request'});}
+window.addEventListener('storage',e=>{if(e.key===STORAGE&&e.newValue){try{receiveState(JSON.parse(e.newValue).state);}catch{}}});
+window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
+render();
