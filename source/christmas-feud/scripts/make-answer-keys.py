@@ -55,10 +55,10 @@ for game in games:
  y=692
  for i,q in enumerate(game['rounds']):y=block(q,f'Round {i+1}',42,y,528)
  assert y>60,(game['title'],y)
- para('Reveal the answer and its points together. Equivalent wording may be accepted by the host.',42,80,528,notes)
+ para('Correct: give the current team the answer points and another guess. Wrong: add one shared miss and switch teams. After five misses, reveal the remaining answers without scoring them.',42,80,528,notes)
  c.showPage()
- header(game['title'],'Teacher answer key - Fast Money')
- para('Both teams answer the same five questions. Select one response per question; no match earns 0.',42,695,528,notes)
+ header(game['title'],'Teacher answer key - Final round')
+ para('Both teams get 90 seconds and write one answer per question. Match each response to its points; no match earns 0. Both teams can score the same answer. Accept equivalent wording.',42,695,528,notes)
  y0=659
  left=y0
  for i in range(3):left=block(game['fast'][i],f'Question {i+1}',42,left,250,True)
@@ -80,3 +80,32 @@ for index,game in enumerate(games):
     assert str(a['points']) in text
 print(output)
 print('Verified 6 pages, 24 questions,',sum(len(q['answers']) for g in games for q in g['rounds']+g['fast']),'answer entries.')
+
+# Two team slips per page: print the selected game, then cut across the center.
+sheets=root/'dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf'
+c=canvas.Canvas(str(sheets),pagesize=(W,H))
+c.setTitle('Christmas Feud - Final-Round Team Answer Sheets - All Three Games')
+c.setAuthor('Drew Wichman')
+sheetq=ParagraphStyle('sheetq',parent=normal,fontSize=10.5,leading=12.5)
+for game in games:
+ for top in (766,370):
+  c.setFillColor(colors.black);c.setFont('Helvetica-Bold',17);c.drawString(36,top,game['title'])
+  c.setFont('Helvetica-Bold',10);c.drawRightString(576,top,'FINAL ROUND')
+  c.setFont('Helvetica',10);c.drawString(36,top-23,'Team:');c.setStrokeColor(colors.black);c.setLineWidth(.5);c.line(67,top-25,400,top-25)
+  para('90 seconds. Discuss quietly. One writer. One answer per question.',36,top-36,540,notes)
+  y=top-59
+  for i,q in enumerate(game['fast']):
+   bottom=para(f'{i+1}. {q["prompt"]}',36,y,540,sheetq)
+   c.setStrokeColor(colors.HexColor('#777777'));c.line(52,bottom-18,576,bottom-18)
+   y=bottom-33
+  assert y>top-350,(game['title'],y,top)
+ c.setDash(3,3);c.setStrokeColor(colors.HexColor('#777777'));c.line(24,396,588,396);c.setDash()
+ c.setFont('Helvetica',7);c.setFillColor(colors.HexColor('#666666'));c.drawString(36,12,'Original question sets © 2013 Not Just for Elementary. Print one page per game; cut into two team sheets.')
+ c.showPage()
+c.save()
+sheet_reader=PdfReader(str(sheets));assert len(sheet_reader.pages)==3
+for index,game in enumerate(games):
+ text=normalized(sheet_reader.pages[index].extract_text())
+ for q in game['fast']:assert text.count(normalized(q['prompt']))==2,q['prompt']
+print(sheets)
+print('Verified 3 pages with two identical five-question team sheets on each page.')

@@ -1,26 +1,32 @@
 {
   "source_url": "https://drews-christmas-feud.musicaldrewby.chatgpt.site/",
-  "source_commit": "d2bc3672f1c22161a27101603ec8a588cdd45a60",
+  "source_commit": "facf9ec5c3f61ef9a3cddd6d7cbe7101d17a2a60",
   "mirrored_on": "2026-12-10",
   "public_url": "https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/",
   "files": [
     {
       "path": "source/christmas-feud/README.md",
-      "size": 3696,
-      "sha256": "35de83f0e013d4fa7c5161ccbeff182d5c4208bb8ade8d5693a35167e1fef139",
-      "blob_sha": "5f1d31d27ca0544dc5a64042480a71b0ee10662c"
+      "size": 5073,
+      "sha256": "a64aaf9bf28f1994f911506cc971a7fb5a51b6db83782ef909856799a36ba251",
+      "blob_sha": "6bfacfd67100ee87282c3334740a6cca239d5730"
     },
     {
       "path": "apps/christmas-feud/app.js",
-      "size": 30173,
-      "sha256": "6b9e1a5aaeeb4797a1986b66a42c7c6de1692d3ba86b37599cfaf01086126dc5",
-      "blob_sha": "674b5f8d4d2eb7e86d7386d718967ae457d3b05a"
+      "size": 32057,
+      "sha256": "ac68d01b3a7a70f04580c733a10d795f41608bd8607363e6633ff8db194de18c",
+      "blob_sha": "2de68b542a50e8acf7e8b825fec8e8403fb68e01"
     },
     {
       "path": "apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf",
-      "size": 12734,
-      "sha256": "40e539c44ea80eef3395ec9c840d8e1ab4dd867456a79972764c25ecd418fc42",
-      "blob_sha": "bfd16ee77e5aef17c3850c521641b8eddc43baae"
+      "size": 13183,
+      "sha256": "4632289fce508193c9df4b52577b283b39044db7f426bb87065fbb2395036299",
+      "blob_sha": "fe0f83fb5df070ae0807d6aa9e94fb1807334e48"
+    },
+    {
+      "path": "apps/christmas-feud/assets/Christmas-Feud-Final-Answer-Sheets.pdf",
+      "size": 4967,
+      "sha256": "2ea8b0df2639a3d37cc5aba2d8dab83bf5231bd246b8955a0ffd79dc9ee8b2b1",
+      "blob_sha": "9d66e979fa9adc964d54798000c9137f6d934b89"
     },
     {
       "path": "apps/christmas-feud/assets/applause.mp3",
@@ -72,27 +78,27 @@
     },
     {
       "path": "apps/christmas-feud/engine.js",
-      "size": 6031,
-      "sha256": "6646e690065527192e3e91983bbbcbdfa2dbdec3493498d2cd06d06e3efd754c",
-      "blob_sha": "a14ca31d507ac81964fb3741fd7acf73df716026"
+      "size": 9094,
+      "sha256": "ea2c1d657de990030208b07bac2b9fdb05c13475e195b05e1edb39c5b25c57a7",
+      "blob_sha": "319be9e9fe9e685204f5f404cc04919d275fc85f"
     },
     {
       "path": "apps/christmas-feud/index.html",
-      "size": 977,
-      "sha256": "0f4438c7f68ab36fa7f9104d73806e0474b047aeb75493a6d01658da5f89cba4",
-      "blob_sha": "dd5dfe2c32311529c407d32d0b9efe270bf44360"
+      "size": 996,
+      "sha256": "196f7be0c78671bea2d1c224311ed1e2ad2eb6caf6f57418af9283b8f68a124b",
+      "blob_sha": "bac0d45f47c585d615f6c43e8ad693075aca5f69"
     },
     {
       "path": "apps/christmas-feud/paper-view.js",
-      "size": 11141,
-      "sha256": "7801d5f9a30d1c8d25215b5fed40bd0acc5645b0456c81b77a1f5dfbe1a23b89",
-      "blob_sha": "1344aa4d73341d8930d83d9fe3dec038b06e3272"
+      "size": 12443,
+      "sha256": "cc1be2fb0c7e40a85ab05da5ed83170d27ebf402da843291ae5bb2485d46f016",
+      "blob_sha": "192ab0892c2ff45d03cf499f381285dd10ede7b6"
     },
     {
       "path": "apps/christmas-feud/paper.css",
-      "size": 17436,
-      "sha256": "35babfd2833727e34f6d821dd75ee07513e7c9eb5f9227c6fd936fcb59839dec",
-      "blob_sha": "346207de84accf001a6cbc67424df821572c5ccb"
+      "size": 21657,
+      "sha256": "77827d71e91ddae2834607abbb22b2aca32c92885e763fd6fc75a72786f417fc",
+      "blob_sha": "7dfcdad431110b9516699e4bd89426588b73ce9a"
     },
     {
       "path": "apps/christmas-feud/styles.css",
@@ -108,15 +114,15 @@
     },
     {
       "path": "source/christmas-feud/scripts/make-answer-keys.py",
-      "size": 4351,
-      "sha256": "926b89a703247852d2b99e210b1aba427c2c7eea8f95f8e2985ca929639c9ca0",
-      "blob_sha": "ca72de678c7ac76366e70845f838fcf30675d50d"
+      "size": 6253,
+      "sha256": "e392f9b80a8cdfa37228c4bd8fcc91df68c8129e88c57f12a4c04e3dcdf83fbf",
+      "blob_sha": "df87abc4a550ee54ade0c85081ec81311fcd64c7"
     },
     {
       "path": "source/christmas-feud/tests/engine.test.js",
-      "size": 3816,
-      "sha256": "34932892a2c462ab4152616c191dfe331fe08f85e7b0afe4a7f7550e70c6fd2d",
-      "blob_sha": "8da294720e747863652d8145c5c5dd19f17ad9df"
+      "size": 8350,
+      "sha256": "ab6af9e637bc18af02bba7c75b67a401cfbdf44915421694e5558d1d93f1dd04",
+      "blob_sha": "4e2cdfffda039ad1720b2b086239ac45c8b1b021"
     }
   ]
 }

@@ -60,6 +60,8 @@ The front row and Games category feature a dedicated forest-green and brass cabi
 
 ## Christmas Feud mirror
 
-[Play Christmas Feud on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/) · [Print all three answer keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf)
+[Play Christmas Feud on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/) · [Print all three answer keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf) · [Print final-round team sheets](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-Final-Answer-Sheets.pdf)
 
-The papercut holiday theater edition includes all three original games, answer reveals, strikes and buzzer audio, steals, Fast Money, and the six-page answer PDF. Runtime files in `apps/christmas-feud/` mirror the Sites source commit `d2bc3672f1c22161a27101603ec8a588cdd45a60` byte for byte. Companion source is in `source/christmas-feud/`. Browser-saved game progress is separate from the original Site.
+The papercut holiday theater edition includes all three original games with classroom rules: a clear turn banner, immediate points for each correct answer, another guess after a correct answer, automatic team switches after a miss, and five shared misses before unscored answers are revealed. Scorecards include quick and custom add/subtract controls. The written final round defaults to 90 seconds; both teams can earn points for the same answer. Undo, audience synchronization, buzzer audio, answer keys, and two-per-page team sheets are included.
+
+Runtime files in `apps/christmas-feud/` mirror the Sites source commit `facf9ec5c3f61ef9a3cddd6d7cbe7101d17a2a60` byte for byte. Companion source is in `source/christmas-feud/`. Browser-saved game progress is separate for the two website addresses.
