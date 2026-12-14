@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ORIGINAL_PACKS} from '../dist/data.js';
-import {copy,createGame,transition,restoreGame,roundPoints,totals,fastPoints,fastComplete,remainingTime,validatePack} from '../dist/engine.js';
+import {paperScene} from '../dist/paper-view.js';
+import {THINK_MS,ROLL_MS,audienceState,thinkLeft,copy,createGame,transition,restoreGame,roundPoints,totals,fastPoints,fastComplete,remainingTime,validatePack} from '../dist/engine.js';
 const run=(s,...actions)=>actions.reduce(transition,s);
 const miss={type:'STRIKE'};
 
@@ -69,9 +70,24 @@ test('scoring pauses the timer and both teams can earn the same final answer',()
  let s=run(createGame(ORIGINAL_PACKS[2]),{type:'GO_FAST'},{type:'FAST_START',now:1000},{type:'FAST_SCORE',now:11000});
  assert.equal(s.fast.status,'paused');assert.equal(s.fast.remaining,80000);
  for(let t=0;t<2;t++)for(let i=0;i<5;i++)s=transition(s,{type:'FAST_SELECT',team:t,question:i,answer:0});
- assert.deepEqual(totals(s),[217,217]);assert.ok(fastComplete(s));
+ assert.deepEqual(totals(s),[0,0]);assert.ok(fastComplete(s));
+ assert.deepEqual([fastPoints(s,0),fastPoints(s,1)],[217,217]);
  s=transition(s,{type:'FAST_SELECT',team:0,question:0,answer:-1});assert.equal(fastPoints(s,0),176);
- s=run(s,{type:'ADJUST_POINTS',team:0,delta:10},{type:'RESULTS',now:12000},{type:'RESULTS',now:12000});assert.equal(s.screen,'results');assert.deepEqual(totals(s),[186,217]);
+ s=run(s,{type:'ADJUST_POINTS',team:0,delta:10},{type:'FAST_STAGE'});
+ assert.deepEqual(totals(s),[10,0]);
+ for(let i=0;i<5;i++){
+  const before=totals(s), now=12000+i*2000;
+  s=transition(s,{type:'FAST_CUE',now});
+  assert.equal(s.fast.cueEnds,now+ROLL_MS);
+  assert.deepEqual(run(s,{type:'FAST_CUE',now:now+1},{type:'FAST_REVEAL',now:now+ROLL_MS-1},{type:'RESULTS'}),s);
+  assert.deepEqual(totals(s),before);
+  s=transition(restoreGame(s),{type:'FAST_REVEAL',now:now+ROLL_MS});
+  assert.equal(s.fast.revealed,i+1);
+  assert.equal(s.fast.cueEnds,null);
+  assert.deepEqual(transition(s,{type:'FAST_REVEAL',now:now+ROLL_MS+1}),s);
+ }
+ assert.deepEqual(totals(s),[186,217]);
+ s=run(s,{type:'RESULTS'},{type:'RESULTS'});assert.equal(s.screen,'results');assert.deepEqual(totals(s),[186,217]);
 });
 test('mark remaining zero only fills blanks and incomplete scores cannot finalize',()=>{
  let s=run(createGame(ORIGINAL_PACKS[0]),{type:'GO_FAST'},{type:'FAST_SCORE',now:0},{type:'FAST_SELECT',team:0,question:0,answer:0},{type:'RESULTS',now:0});
@@ -81,7 +97,7 @@ test('mark remaining zero only fills blanks and incomplete scores cannot finaliz
 function legacy(){const s=createGame(ORIGINAL_PACKS[0]);s.version=1;delete s.startingTeam;s.rounds=s.pack.rounds.map(()=>({revealed:[],strikes:0,phase:'faceoff',control:null,award:null}));s.fast.duration=30;s.fast.remaining=30000;return s;}
 test('old saved awards, manual corrections and final points migrate without losing or inventing points',()=>{
  const old=legacy();old.adjustments=[10,-5];old.rounds[0]={revealed:[0,1],strikes:3,phase:'complete',control:0,award:{team:1,points:65}};old.rounds[1]={revealed:[0],strikes:1,phase:'play',control:0,award:null};old.fast.selections[0][0]=0;
- const restored=restoreGame(old);assert.equal(restored.version,2);assert.equal(restored.fast.duration,90);
+ const restored=restoreGame(old);assert.equal(restored.version,3);assert.equal(restored.fast.duration,90);
  assert.deepEqual(totals(restored),[10+old.pack.fast[0].answers[0].points,60]);assert.deepEqual(restored.rounds[0].owners,[null,null,null,null]);assert.equal(restored.rounds[0].phase,'complete');assert.equal(roundPoints(restored,0,1),0);
  assert.equal(restoreGame({...old,fast:{...old.fast,status:'running',endAt:123456}}).fast.duration,30);
 });
@@ -91,4 +107,93 @@ test('malformed packs, snapshots, and invalid answer actions are rejected safely
  assert.throws(()=>validatePack({...ORIGINAL_PACKS[0],rounds:[{prompt:'A',answers:[{text:'A',points:NaN},{text:'B',points:3}]}]}));
  const bad=copy(s);bad.rounds[0].owners[0]=0;assert.throws(()=>restoreGame(bad));
  const bad2=copy(s);bad2.fast.selections[0][0]=999;assert.throws(()=>restoreGame(bad2));
+});
+
+test('the optional ornament pauses, reloads, expires without a penalty and resets on a guess',()=>{
+ const initial=createGame(ORIGINAL_PACKS[0]);
+ const toggle=now=>({type:'THINK_TOGGLE',now});
+ assert.deepEqual(transition(initial,toggle(1000)),initial);
+ let s=run(initial,{type:'THINK_ENABLE',enabled:true},toggle(1000));
+ assert.equal(thinkLeft(restoreGame(s),4000),7000);
+ s=transition(s,toggle(4000));
+ assert.equal(thinkLeft(restoreGame(s),60000),7000);
+ s=run(s,toggle(61000),{type:'THINK_EXPIRE',now:67999});
+ assert.equal(thinkLeft(s,67999),1);
+ s=transition(s,{type:'THINK_EXPIRE',now:68000});
+ assert.deepEqual(s.rounds,initial.rounds);
+ assert.equal(s.thinking.remaining,0);assert.equal(s.thinking.endAt,null);
+ assert.deepEqual(totals(s),[0,0]);
+ s=transition(s,toggle(70000));
+ assert.equal(thinkLeft(s,70000),THINK_MS);
+ for(const action of [{type:'REVEAL',index:1},miss,{type:'CONTROL',team:1},{type:'THINK_RESET'},{type:'GO_ROUND',index:1},{type:'GO_FAST'}]){
+  const t=transition(s,action);
+  assert.deepEqual(t.thinking,{enabled:true,endAt:null,remaining:THINK_MS});
+ }
+ s=run(s,{type:'THINK_ENABLE',enabled:false},toggle(72000));
+ assert.deepEqual(s.thinking,initial.thinking);
+});
+const screen=(state,audience=false,privateBoard=true,entryOpen=true)=>paperScene({
+ state,view:'game',packs:ORIGINAL_PACKS,history:[],audience,privateBoard,entryOpen
+});
+test('the private panel exposes the answer key only on the host board for every main round',()=>{
+ for(const pack of ORIGINAL_PACKS)for(let i=0;i<pack.rounds.length;i++){
+  const s=transition(createGame(pack),{type:'GO_ROUND',index:i});
+  const host=screen(s),display=screen(audienceState(s),true);
+  assert.equal((host.match(/Give \d+ points to/g)||[]).length,pack.rounds[i].answers.length);
+  assert.equal((display.match(/Reveal answer \d+ for/g)||[]).length,pack.rounds[i].answers.length);
+  assert.doesNotMatch(display,/Give \d+ points|paper-answer-text|Tap to award/);
+  assert.doesNotMatch(screen(s,false,false),/Give \d+ points|paper-answer-text|Tap to award/);
+  assert.match(display,/aria-current="step"/);
+ }
+});
+const scored=()=>run(createGame(ORIGINAL_PACKS[0]),
+ {type:'GO_FAST'},{type:'FAST_SCORE'},
+ {type:'FAST_SELECT',team:0,question:0,answer:0,written:'  Philadelphia & <friends>  '},
+ {type:'FAST_SELECT',team:1,question:0,answer:0},
+ {type:'FAST_SELECT',team:1,question:1,answer:-1,written:'Red bow'},
+ {type:'FAST_MARK_REMAINING'});
+const showPair=(s,now=1000)=>run(s,{type:'FAST_CUE',now},{type:'FAST_REVEAL',now:now+ROLL_MS});
+test('sealed sheets omit guesses and awards until each pair is revealed, including no-match text',()=>{
+ const s=scored(),display=restoreGame(audienceState(s));
+ assert.ok(fastComplete(s));assert.equal(fastPoints(s,0),27);
+ assert.match(screen(s),/Philadelphia &amp; &lt;friends&gt;/);
+ assert.doesNotMatch(screen(s,false,false,false),/Philadelphia|Red bow|Liberty Bell/);
+ assert.doesNotMatch(screen(s,true),/Philadelphia|Red bow|Liberty Bell/);
+ assert.ok(display.fast.selections.flat().every(v=>v===null));
+ assert.ok(display.fast.written.flat().every(v=>v===''));
+ assert.deepEqual(totals(display),[0,0]);
+ const staged=transition(s,{type:'FAST_STAGE'}),rolling=transition(staged,{type:'FAST_CUE',now:0});
+ for(const v of [staged,rolling]){
+  assert.doesNotMatch(screen(audienceState(v),true),/Philadelphia|Red bow|Liberty Bell/);
+  assert.equal(transition(v,{type:'RESULTS'}).screen,'fast-reveal');
+ }
+ const first=showPair(staged);
+ const projected=restoreGame(audienceState(first));
+ assert.deepEqual(totals(projected),[27,27]);
+ assert.match(screen(projected,true),/Philadelphia &amp; &lt;friends&gt;/);
+ assert.match(screen(projected,true),/Liberty Bell/);
+ assert.doesNotMatch(JSON.stringify(projected.fast),/Red bow/);
+ const second=showPair(first,4000);
+ assert.deepEqual(totals(second),[27,27]);
+ assert.match(screen(audienceState(second),true),/Red bow/);
+ assert.deepEqual(totals(restoreGame(staged)),[0,0]);
+});
+test('correcting a revealed response reseals the affected questions and awards exactly once',()=>{
+ const first=showPair(transition(scored(),{type:'FAST_STAGE'}));
+ assert.deepEqual(totals(first),[27,27]);
+ const edit=run(first,{type:'FAST_SCORE'},{type:'FAST_SELECT',team:0,question:0,answer:-1,written:'Other'},{type:'FAST_STAGE'});
+ assert.equal(edit.fast.revealed,0);
+ assert.deepEqual(totals(edit),[0,0]);
+ assert.deepEqual(totals(showPair(edit)),[0,27]);
+});
+test('version two saves retain previously displayed main and final points and start with the ornament off',()=>{
+ const old=run(createGame(ORIGINAL_PACKS[0]),{type:'REVEAL',index:0},{type:'GO_FAST'},{type:'FAST_SCORE'},{type:'FAST_SELECT',team:1,question:0,answer:0});
+ old.version=2;delete old.thinking;delete old.fast.written;delete old.fast.revealed;delete old.fast.cueEnds;
+ const s=restoreGame(old);
+ assert.deepEqual(totals(s),[39,27]);
+ assert.equal(s.thinking.enabled,false);
+ assert.deepEqual(restoreGame(s),s);
+ assert.throws(()=>restoreGame({...s,fast:{...s.fast,cueEnds:1000}}));
+ assert.throws(()=>restoreGame({...s,fast:{...s.fast,revealed:99}}));
+ assert.throws(()=>restoreGame({...s,thinking:{...s.thinking,remaining:-1}}));
 });

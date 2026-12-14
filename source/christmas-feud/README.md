@@ -4,39 +4,47 @@ Interactive classroom adaptations of the supplied Christmas Feud, Christmas Feud
 
 ## Classroom play
 
-Choose a game, enter two team names, and choose which team starts. The large turn banner names the active team. Correct answers immediately give that team the printed points and another guess. Rotate students within the team so everyone participates. Press **X Wrong answer** for a miss: the buzzer and red X play, one shared miss is added, and the other team takes over.
+Choose a game, enter two names, and choose which team starts. The banner names the active team. The teacher chooses which student speaks. A correct answer earns its printed points and another guess. A top answer plays a special fanfare. Press **× Wrong answer** to play the buzzer, add one shared miss, and pass the turn.
 
-After **five shared misses**, all remaining answers appear without earning points. A round also ends when all answers are guessed. Next round alternates the starting team. Each revealed answer identifies the team that earned it; automatically revealed answers say **Not scored**. Tap a team scorecard to change the turn manually when needed.
+After **five shared misses**, any remaining envelopes open without earning points. The round also ends when all answers are found. Starting teams alternate by round. Each opened answer names its team or says **Not scored**. Tap a scorecard to change the turn manually.
 
-Both teams write one answer per question during the same **90-second final round** (adjustable in setup or Teacher controls). Use one writer and one sheet per team. After collecting the sheets, choose the matching response or **No match · 0** for each question. Both teams can earn points for the same answer. **Mark rest 0** fills only still-unmarked responses. Replacing a selection replaces its points, so it cannot double-score.
+- **10-second thinking timer** is optional. Tap the ornament to start, pause, or resume. The bell at zero is only a cue. The teacher decides when to record a miss. Each guess resets the ornament.
+- **Teacher panel + audience window** opens two windows on the same computer. Use an extended display and move the audience window to the projector. The teacher window shows the answers and their values. Tap a match to open it for the class. **Hide answers** covers the key. Closing the audience window also covers the key.
+- For one shared screen, leave the panel off. Reveal numbered envelopes using the printed key and freeze the projector before entering the final responses.
+- **+ / − Points** beside either scorecard supports quick adjustments or a custom amount. Teacher controls can set an exact total. **Undo** restores the previous game action, including a fifth miss, a reveal, or a manual correction.
 
-**+ / − Points** beside each scorecard provides quick adjustments and a custom add/subtract amount. Teacher controls can also set an exact total. Undo restores the last game action, including a fifth miss or manual correction. Final totals include each team's earned main-round answers, final-round selections, and teacher adjustments.
+## Written finale
+
+1. Give each team one sheet and one writer. Press **Start** to show the five questions. Both teams write during the same **90 seconds**. Adjust the time in setup or Teacher Menu.
+2. Collect the sheets and choose **Score answers**. Select a matching response or **No match · 0**. The pencil lets you add the team's exact wording while using the printed point value. Both teams can earn the same answer. **Mark rest 0** fills only blanks.
+3. Choose **Begin reveals**. If you froze the projector, resume it now. Each press of **Reveal** plays a drumroll and shows one pair of answers. Only that pair's points are added to the hanging scorecards. **Cancel** interrupts the drumroll. **Undo** reseals the pair. **Edit sheets** allows scoring corrections.
+4. Choose **Show winner** for the curtain call, trophy and applause. **Score details** shows the main rounds, final points and any manual adjustments.
 
 ## Saved games and editing
 
-Current progress, undo history, settings, and edited question packs are stored in localStorage, specific to the browser and website address. The Sites and GitHub versions have identical game files, but saved sessions do not transfer between their addresses. Old version-one sessions migrate to classroom rules while retaining banked scores, manual adjustments, and final-round answers. Previously unbanked revealed answers receive no retroactive points; the host can apply any necessary correction. The old saved session remains as a backup.
+Current progress, undo history, settings, and edited question packs are stored in localStorage, specific to the browser and website address. The Sites and GitHub versions have identical game files, but saved sessions do not transfer between their addresses. Version-one and version-two saves migrate with existing points, manual adjustments and final answers. Previous unbanked answers receive no retroactive points. The previous saved session remains as a backup.
 
 Game snapshots preserve their question set, so edits apply only to new games. The editor can create or duplicate packs, add questions and answers, modify points, restore originals, and import/export validated JSON backups. No student accounts or personal roster data are collected.
 
-Audience sync uses BroadcastChannel with a storage-event fallback. It is intended for a second display attached to the same computer and browser profile. Teacher keys and scoring controls remain on the host screen. Cross-device remote control is not supported.
+Audience sync uses BroadcastChannel with a storage-event fallback. It is intended for a second display attached to the same computer and browser profile. Teacher keys and scoring controls stay on the host screen. Future written responses and final selections are omitted from audience updates until their turn. These are presentation controls for a classroom computer. The game files include the original question sets and answers. Cross-device remote control is not supported.
 
 ## Printable materials
 
-Teacher Menu links to both original-game PDFs:
+Both PDFs are in Teacher Menu.
 
-- `dist/assets/Christmas-Feud-All-Answer-Keys.pdf`: six-page teacher key for all three games, including points and accepted equivalents.
-- `dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf`: three pages, one per game, with two identical half-page team sheets. Print the selected page and cut across the center. No answers or point values are printed on student sheets.
+- `dist/assets/Christmas-Feud-All-Answer-Keys.pdf` is a six-page teacher key for all three games, including points and accepted equivalents.
+- `dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf` has three pages, one per game, with two identical half-page team sheets. Print the selected page and cut across the center. No answers or point values are printed on student sheets.
 
 Custom browser edits do not change these original-game PDFs. Regenerate both from `dist/data.js` with `python scripts/make-answer-keys.py` (ReportLab and pypdf required).
 
 ## Development and validation
 
-Buildless ES modules live in `dist/`. All assets are local. Serve that directory over HTTP; opening index.html as a file may block module loading. `.openai/hosting.json` declares the static output and Site identity.
+Buildless ES modules live in `dist/`. All assets are local. Serve that directory over HTTP. Opening index.html as a file may block module loading. `.openai/hosting.json` declares the static output and Site identity.
 
-Run `npm test`, `node --check dist/app.js`, and `node --check dist/paper-view.js`. The engine suite covers ownership and immediate scores, alternating turns, five shared misses with unscored reveals, early round completion, alternate starters, snapshot/undo restoration, score adjustments, final-round timing/scoring, migration, and invalid inputs. Browser QA covered reveals, miss/turn changes, the fifth miss, Undo, next-round starter, quick and custom point adjustments, teacher-key scoring, audience synchronization, timer start/pause, same-answer final points, final totals, and save/resume after reload.
+Run `npm test` and check the JavaScript modules with `node --check`. The tests cover the supplied questions and point values, main-round rules, saved games, corrections, both timers, audience privacy, staged scoring, and migration.
 
-The original PowerPoint audio was converted to MP3 for browser playback. Audio begins only after a user action. Wrong-answer audio has a Web Audio buzzer fallback, and Teacher controls include Test buzzer. Muted and zero-volume states show a message when the host tries the buzzer. Reduced-motion preferences suppress decorative animations.
+The original PowerPoint audio was converted to MP3 for browser playback. The new orchestral cues are rendered by `scripts/theater-music.py` with NumPy, FluidSynth, TimGM6mb and FFmpeg. Set `FEUD_SOUNDFONT` to use a different General MIDI bank. Rendering is optional. The game includes the audio files. The teacher window plays sound after a user action to avoid echoes. Wrong-answer audio has a Web Audio buzzer fallback, and Teacher controls include Test buzzer. Muted and zero-volume states show a message when the host tries the buzzer. Reduced-motion preferences suppress decorative animations.
 
 ## Papercut holiday theater
 
-The selected illustrated concept remains the stage artwork. Live questions, hanging scorecards, paper envelope answers, five shared miss markers, turn ribbon, and host controls align to it. All game screens use the same stage and fit a large display or landscape tablet.
+The original stage illustration stays in place. Curtains frame each game, warm lights twinkle along the top, and paper snow falls at the edges. Envelopes open, points fly to the team that earned them, and scorecards flip. The finale uses an illustrated trophy, cut-paper confetti and a victory theme.

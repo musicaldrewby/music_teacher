@@ -1,4 +1,9 @@
 export const copy = value => structuredClone(value);
+export const THINK_MS = 10000;
+export const ROLL_MS = 1170;
+const newClock = (enabled=false) => ({enabled,remaining:THINK_MS,endAt:null});
+export const thinkLeft = (s,now=Date.now()) => s.thinking.endAt===null ? s.thinking.remaining : Math.max(0,s.thinking.endAt-now);
+function resetThinking(s){s.thinking=newClock(s.thinking.enabled);}
 const isTeam = n => n===0 || n===1;
 const durations = [15,30,45,60,90,120];
 const blankRound = (question,index,startingTeam) => ({revealed:[],owners:question.answers.map(()=>null),strikes:0,phase:'play',turn:(startingTeam+index)%2,closedReason:null,lastResult:null,legacyPoints:[0,0]});
@@ -17,18 +22,28 @@ export function validatePack(input) {
   };
   return {id:text(input.id,'Game ID',100),title:text(input.title,'Game title',60),subtitle:typeof input.subtitle==='string'?input.subtitle.slice(0,90):'Your classroom game',description:typeof input.description==='string'?input.description.slice(0,240):'',icon:['tree','gift','music'].includes(input.icon)?input.icon:'gift',color:['green','red','gold'].includes(input.color)?input.color:'green',rounds:qs(input.rounds,'Main rounds',1,12),fast:qs(input.fast,'final-round',1,8)};
 }
-export function createGame(pack, teams=['The Reindeer','The Elves'], duration=90, startingTeam=0) {
+export function createGame(pack, teams=['The Reindeer','The Elves'], duration=90, startingTeam=0, thinking=false) {
  pack=validatePack(pack);startingTeam=isTeam(startingTeam)?startingTeam:0;duration=durations.includes(duration)?duration:90;
- return {version:2,pack,teams:[0,1].map((_,i)=>String(teams[i]||'').trim().slice(0,28)||`Team ${i+1}`),startingTeam,adjustments:[0,0],screen:'round',currentRound:0,rounds:pack.rounds.map((q,i)=>blankRound(q,i,startingTeam)),fast:{duration,status:'ready',remaining:duration*1000,endAt:null,selections:[pack.fast.map(()=>null),pack.fast.map(()=>null)]}};
+ return {version:3,thinking:newClock(Boolean(thinking)),pack,teams:[0,1].map((_,i)=>String(teams[i]||'').trim().slice(0,28)||`Team ${i+1}`),startingTeam,adjustments:[0,0],screen:'round',currentRound:0,rounds:pack.rounds.map((q,i)=>blankRound(q,i,startingTeam)),fast:{revealed:0,cueEnds:null,written:[pack.fast.map(()=>''),pack.fast.map(()=>'')],duration,status:'ready',remaining:duration*1000,endAt:null,selections:[pack.fast.map(()=>null),pack.fast.map(()=>null)]}};
 }
 export const roundPoints = (s,t,i=s.currentRound) => s.rounds[i].owners.reduce((sum,owner,n)=>sum+(owner===t?s.pack.rounds[i].answers[n].points:0),s.rounds[i].legacyPoints?.[t]||0);
-export const fastPoints = (s,t) => s.fast.selections[t].reduce((sum,a,q)=>sum+(Number.isInteger(a)&&a>=0?s.pack.fast[q].answers[a].points:0),0);
-export const totals = s => [0,1].map(t=>s.adjustments[t]+s.rounds.reduce((sum,_,i)=>sum+roundPoints(s,t,i),0)+fastPoints(s,t));
+export const fastPoints = (s,t,count=s.pack.fast.length) => s.fast.selections[t].slice(0,count).reduce((sum,a,q)=>sum+(Number.isInteger(a)&&a>=0?s.pack.fast[q].answers[a].points:0),0);
+export const totals = s => [0,1].map(t=>s.adjustments[t]+s.rounds.reduce((sum,_,i)=>sum+roundPoints(s,t,i),0)+fastPoints(s,t,s.fast.revealed));
+export function audienceState(state) {
+ const snapshot=copy(state);
+ for(const t of [0,1]){
+  for(let q=snapshot.fast.revealed;q<snapshot.pack.fast.length;q++){
+   snapshot.fast.selections[t][q]=null;
+   snapshot.fast.written[t][q]='';
+  }
+ }
+ return snapshot;
+}
 export const remainingTime = (s,now=Date.now()) => s.fast.status==='running'?Math.max(0,s.fast.endAt-now):s.fast.remaining;
 export const fastComplete = s => s.fast.selections.every(row=>row.every(n=>Number.isInteger(n)));
 
 export function restoreGame(input) {
- if(!input||![1,2].includes(input.version))throw Error('Unsupported saved game.');
+ if(!input||![1,2,3].includes(input.version))throw Error('Unsupported saved game.');
  const pack=validatePack(input.pack);let s=copy(input);
  if(input.version===1){
   s=createGame(pack,input.teams,90);s.adjustments=copy(input.adjustments);s.currentRound=input.currentRound;s.screen=input.screen;s.fast=copy(input.fast);s.migrated=true;
@@ -41,7 +56,15 @@ export function restoreGame(input) {
    return r;
   });
  }
- if(!Array.isArray(s.teams)||s.teams.length!==2||!s.adjustments?.every(Number.isInteger)||s.adjustments.length!==2||!isTeam(s.startingTeam)||!Number.isInteger(s.currentRound)||s.currentRound<0||s.currentRound>=pack.rounds.length||!['round','fast','fast-score','results'].includes(s.screen)||s.rounds.length!==pack.rounds.length)throw Error('Invalid saved game.');
+ if(input.version<3){
+  s.version=3;
+  s.thinking=newClock();
+  s.fast.written=[pack.fast.map(()=>''),pack.fast.map(()=>'')];
+  s.fast.cueEnds=null;
+  // Saved scores from earlier editions have already been shown.
+  s.fast.revealed=s.screen==='results'||s.fast.selections.flat().some(n=>n!==null) ? pack.fast.length : 0;
+ }
+ if(!Array.isArray(s.teams)||s.teams.length!==2||!s.adjustments?.every(Number.isInteger)||s.adjustments.length!==2||!isTeam(s.startingTeam)||!Number.isInteger(s.currentRound)||s.currentRound<0||s.currentRound>=pack.rounds.length||!['round','fast','fast-score','fast-reveal','results'].includes(s.screen)||s.rounds.length!==pack.rounds.length)throw Error('Invalid saved game.');
  s.rounds.forEach((r,i)=>{
   const length=pack.rounds[i].answers.length;
   if(!isTeam(r.turn)||!['play','complete'].includes(r.phase)||!Number.isInteger(r.strikes)||r.strikes<0||r.strikes>5||r.owners.length!==length||!r.owners.every(t=>t===null||isTeam(t))||!r.revealed.every(n=>Number.isInteger(n)&&n>=0&&n<length)||new Set(r.revealed).size!==r.revealed.length||!r.legacyPoints?.every(Number.isInteger)||r.legacyPoints.length!==2)throw Error('Invalid round.');
@@ -49,21 +72,39 @@ export function restoreGame(input) {
  });
  if(!durations.includes(s.fast.duration)||!['ready','running','paused','ended'].includes(s.fast.status)||!Number.isFinite(s.fast.remaining)||s.fast.remaining<0||(s.fast.status==='running'&&!Number.isFinite(s.fast.endAt))||s.fast.selections.length!==2)throw Error('Invalid final round.');
  s.fast.selections.forEach(row=>{if(row.length!==pack.fast.length||!row.every((n,i)=>n===null||(Number.isInteger(n)&&n>=-1&&n<pack.fast[i].answers.length)))throw Error('Invalid final answers.');});
+ const f=s.fast,c=s.thinking;
+ if(!c||typeof c.enabled!=='boolean'||!Number.isFinite(c.remaining)||c.remaining<0||c.remaining>THINK_MS||(c.endAt!==null&&!Number.isFinite(c.endAt)))throw Error('Invalid thinking timer.');
+ if(!Number.isInteger(f.revealed)||f.revealed<0||f.revealed>pack.fast.length||!Array.isArray(f.written)||f.written.length!==2||f.written.some(row=>!Array.isArray(row)||row.length!==pack.fast.length||row.some(a=>typeof a!=='string'||a.length>90)))throw Error('Invalid final reveal.');
+ if(f.cueEnds!==null&&(s.screen!=='fast-reveal'||!Number.isFinite(f.cueEnds)||f.revealed>=pack.fast.length))throw Error('Invalid drumroll.');
  return s;
 }
 export function transition(state, action) {
  const s=copy(state),r=s.rounds[s.currentRound],q=s.pack.rounds[s.currentRound],onRound=s.screen==='round';
+ const f=s.fast,now=action.now??Date.now();
+ if(f.cueEnds!==null&&action.type!=='FAST_REVEAL')return s;
  switch(action.type){
+  case 'THINK_ENABLE': s.thinking=newClock(Boolean(action.enabled));break;
+  case 'THINK_TOGGLE': {
+   if(!onRound||r.phase!=='play'||!s.thinking.enabled)break;
+   const c=s.thinking;
+   if(c.endAt!==null){c.remaining=thinkLeft(s,now);c.endAt=null;}
+   else {if(!c.remaining)c.remaining=THINK_MS;c.endAt=now+c.remaining;}
+   break;
+  }
+  case 'THINK_RESET':resetThinking(s);break;
+  case 'THINK_EXPIRE':
+   if(s.thinking.endAt!==null&&thinkLeft(s,now)===0){s.thinking.remaining=0;s.thinking.endAt=null;}
+   break;
   case 'REVEAL': {
    const i=action.index;
    if(!onRound||r.phase!=='play'||!Number.isInteger(i)||i<0||i>=q.answers.length||r.revealed.includes(i))break;
-   r.revealed.push(i);r.owners[i]=r.turn;r.lastResult={kind:'correct',team:r.turn,points:q.answers[i].points};
+   resetThinking(s);r.revealed.push(i);r.owners[i]=r.turn;r.lastResult={kind:'correct',team:r.turn,points:q.answers[i].points};
    if(r.revealed.length===q.answers.length){r.phase='complete';r.closedReason='all-found';}
    break;
   }
-  case 'CONTROL': if(onRound&&r.phase==='play'&&isTeam(action.team)){r.turn=action.team;r.lastResult=null;}break;
+  case 'CONTROL': if(onRound&&r.phase==='play'&&isTeam(action.team)&&r.turn!==action.team){resetThinking(s);r.turn=action.team;r.lastResult=null;}break;
   case 'STRIKE': if(onRound&&r.phase==='play'){
-   r.lastResult={kind:'miss',team:r.turn};r.strikes++;
+   resetThinking(s);r.lastResult={kind:'miss',team:r.turn};r.strikes++;
    if(r.strikes===5){r.phase='complete';r.closedReason='five-strikes';r.revealed=q.answers.map((_,i)=>i);}
    else r.turn=1-r.turn;
   }break;
@@ -77,16 +118,37 @@ export function transition(state, action) {
   case 'FAST_SCORE': s.screen='fast-score';if(s.fast.status==='running'){s.fast.remaining=remainingTime(s,action.now);s.fast.status=s.fast.remaining?'paused':'ended';s.fast.endAt=null;}break;
   case 'FAST_SELECT': {
    const {team:t,question:i,answer:a}=action;
-   if(isTeam(t)&&Number.isInteger(i)&&i>=0&&i<s.pack.fast.length&&Number.isInteger(a)&&a>=-1&&a<s.pack.fast[i].answers.length)s.fast.selections[t][i]=a;
+   if(s.screen==='fast-score'&&isTeam(t)&&Number.isInteger(i)&&i>=0&&i<s.pack.fast.length&&Number.isInteger(a)&&a>=-1&&a<s.pack.fast[i].answers.length){
+    if(f.selections[t][i]!==a){f.selections[t][i]=a;f.written[t][i]='';f.revealed=Math.min(f.revealed,i);}
+    if(typeof action.written==='string'){
+     const word=action.written.trim().slice(0,90);
+     if(word!==f.written[t][i]){f.written[t][i]=word;f.revealed=Math.min(f.revealed,i);}
+    }
+   }
    break;
   }
-  case 'FAST_MARK_REMAINING': s.fast.selections=s.fast.selections.map(row=>row.map(n=>n===null?-1:n));break;
-  case 'RESULTS': if(fastComplete(s)){s.screen='results';if(s.fast.status==='running'){s.fast.remaining=remainingTime(s,action.now);s.fast.status='paused';s.fast.endAt=null;}}break;
+  case 'FAST_MARK_REMAINING': if(s.screen==='fast-score')f.selections=f.selections.map(row=>row.map(n=>n===null?-1:n));break;
+  case 'FAST_STAGE':
+   if(s.screen==='fast-score'&&fastComplete(s)){s.screen='fast-reveal';if(f.revealed===s.pack.fast.length)f.revealed=0;}
+   break;
+  case 'FAST_CUE':
+   if(s.screen==='fast-reveal'&&fastComplete(s)&&f.revealed<s.pack.fast.length)f.cueEnds=now+ROLL_MS;
+   break;
+  case 'FAST_REVEAL':
+   if(s.screen==='fast-reveal'&&f.cueEnds!==null&&now>=f.cueEnds&&fastComplete(s)){
+    f.revealed++;f.cueEnds=null;
+   }
+   break;
+  case 'RESULTS': if(fastComplete(s)&&f.revealed===s.pack.fast.length)s.screen='results';break;
   case 'TEAMS': if(Array.isArray(action.names)&&action.names.length===2)s.teams=action.names.map((n,i)=>String(n).trim().slice(0,28)||`Team ${i+1}`);break;
   case 'ADJUST_POINTS': if(isTeam(action.team)&&Number.isInteger(action.delta)&&Math.abs(action.delta)<=99999&&Math.abs(totals(s)[action.team]+action.delta)<=99999)s.adjustments[action.team]+=action.delta;break;
   case 'SET_TOTALS': {const current=totals(s);if(action.scores?.length===2&&action.scores.every(n=>Number.isInteger(n)&&Math.abs(n)<=99999))s.adjustments=s.adjustments.map((n,i)=>n+action.scores[i]-current[i]);break;}
   case 'DURATION': if(durations.includes(action.seconds)&&s.fast.status!=='running'){s.fast.duration=action.seconds;s.fast.remaining=action.seconds*1000;s.fast.status='ready';s.fast.endAt=null;}break;
-  case 'RESET_ROUND': if(onRound)s.rounds[s.currentRound]=blankRound(q,s.currentRound,s.startingTeam);break;
+  case 'RESET_ROUND': if(onRound){resetThinking(s);s.rounds[s.currentRound]=blankRound(q,s.currentRound,s.startingTeam);}break;
+ }
+ if(s.screen!==state.screen||s.currentRound!==state.currentRound){
+  resetThinking(s);
+  if(s.screen!=='fast'&&f.status==='running'){f.remaining=remainingTime(s,now);f.status=f.remaining?'paused':'ended';f.endAt=null;}
  }
  return s;
 }
