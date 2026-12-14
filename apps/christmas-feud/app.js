@@ -1,7 +1,8 @@
 import {ORIGINAL_PACKS} from './data.js';
 import {setStage,openCurtains,animateChange,clearEffects} from './theater.js';
 import {audienceState,thinkLeft,THINK_MS,copy,createGame,validatePack,transition,restoreGame,totals,remainingTime} from './engine.js';
-import {paperScene,answerPDF,sheetPDF} from './paper-view.js';
+import {paperScene,answerPDF,sheetPDF,musicChart} from './paper-view.js';
+import {createWritingMusic} from './writing-music.js';
 
 const $ = selector => document.querySelector(selector);
 const h = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,7 +41,7 @@ let storageWarning=false;
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{if(!storageWarning){storageWarning=true;toast('Saving is unavailable in this browser. Keep this tab open and export edited games.');}return false;}}
 let customs=read(PACKS,[]);try{customs=customs.map(validatePack);}catch{customs=[];}
 const packs=()=>[...ORIGINAL_PACKS.map(p=>customs.find(c=>c.id===p.id)||p),...customs.filter(c=>!ORIGINAL_PACKS.some(p=>p.id===c.id))];
-let prefs={muted:false,volume:.55,...read(PREFS,{})};
+let prefs={muted:false,volume:.55,writingMusic:true,musicVolume:.40,...read(PREFS,{})};
 let loaded=audience?read(DISPLAY,null):read(STORAGE,null)||read('christmas-feud-session-v2',null)||read('christmas-feud-session-v1',null);
 let state=null,history=[],migratedSession=false;
 try{if(loaded?.state){
@@ -80,9 +81,36 @@ function group(actions){
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3500);}
 const sounds=Object.fromEntries(['theme','applause','crowd','strike','reveal','answer-1','answer-2','answer-3','top-answer','thinking-bell','drumroll','champions'].map(n=>{const a=new Audio(`./assets/${n}.mp3`);a.preload='auto';return [n,a];}));
 let audioContext;
+const writingMusic=createWritingMusic({
+ load:async()=>{
+  const response=await fetch(new URL('./assets/Snow-on-the-Keys.mp3',import.meta.url));
+  if(!response.ok)throw Error('Writing track unavailable');
+  return response.arrayBuffer();
+ },
+ notify:()=>toast('The music couldn’t load. The writing timer will continue.')
+});
+function syncMusic(){
+ if(audience)return;
+ const active=view==='game'&&state?.screen==='fast';
+ const volume=prefs.writingMusic&&!prefs.muted?prefs.volume*prefs.musicVolume:0;
+ if(active&&volume>0){
+  primeAudio();
+  if(audioContext)writingMusic.prepare(audioContext);
+ }
+ writingMusic.sync(audioContext,active?state.fast:null,volume);
+ const toggle=$('[data-action="music-toggle"]');
+ if(toggle){
+  toggle.setAttribute('aria-pressed',String(prefs.writingMusic));
+  toggle.lastChild.textContent=prefs.writingMusic?' Music on':' Music off';
+  $('[data-music-caption]').textContent=prefs.muted||!prefs.volume?'Game sound muted':!volume?'Music off':'Snow on the Keys';
+ }
+}
 function primeAudio(){
  if(audience||prefs.muted||prefs.volume<=0)return;
- try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass&&!audioContext)audioContext=new AudioContextClass();if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});}catch{}
+ try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass&&!audioContext){
+   audioContext=new AudioContextClass();
+   audioContext.addEventListener('statechange',()=>writingMusic.resync());
+  }if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});}catch{}
 }
 function fallbackBuzzer(){
  if(!audioContext||prefs.muted||prefs.volume<=0){toast('Sound could not play. Check Sound volume in Teacher Menu and your device volume.');return;}
@@ -104,7 +132,7 @@ function sound(name){
 }
 function wrongAnswerFeedback(){sound('strike');strikeEffect(1);}
 
-function stopSounds(){clearTimeout(applauseTimer);Object.values(sounds).forEach(a=>a.pause());}
+function stopSounds(){writingMusic.cancel();clearTimeout(applauseTimer);Object.values(sounds).forEach(a=>a.pause());}
 function strikeEffect(count){const el=$('#strike-overlay');el.innerHTML=Array(count).fill('<b>×</b>').join('');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(strikeTimer);strikeTimer=setTimeout(()=>el.classList.remove('show'),850);}
 function openAudience(){
  const url=new URL(location.href);
@@ -151,7 +179,7 @@ $('#modal').addEventListener('cancel',e=>{if(editorDirty){e.preventDefault();clo
 function render(old=null,effect=''){
  const lastFrame=effect==='champions'?$('#app .paper-stage'):null;
  $('#app').innerHTML=paperScene({state,view,selectedPack,packs:packs(),prefs,history,audience,privateBoard,entryOpen,breakdown});
- tickClock();fitPaperText();
+ tickClock();fitPaperText();syncMusic();
  document.body.classList.toggle('in-roll',Boolean(state?.fast.cueEnds)&&view==='game');
  if(view==='game')animateChange(old,state,effect,lastFrame);
 }
@@ -164,16 +192,16 @@ function fitPaperText(){
 window.addEventListener('resize',()=>{document.querySelectorAll('.fit-paper-text').forEach(el=>el.style.fontSize='');requestAnimationFrame(fitPaperText);});
 function paperMenu(){
  if(state&&view==='game'){teacherModal();return;}
- openModal('Christmas Feud',`<p>Pick a game and name your teams. Correct answers earn points and another guess. Wrong answers switch teams.</p><div class="home-tools">${btn('rules','How to play','secondary')}${btn('editor','Edit games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${btn('intro','Play intro','secondary')}${answerPDF}${sheetPDF}</div>`,btn('close-modal','Back to the theater','primary'));
+ openModal('Christmas Feud',`<p>Pick a game and name your teams. Correct answers earn points and another guess. Wrong answers switch teams.</p><div class="home-tools">${btn('rules','How to play','secondary')}${btn('editor','Edit games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${btn('intro','Play intro','secondary')}${answerPDF}${sheetPDF}${musicChart}</div>`,btn('close-modal','Back to the theater','primary'));
 }
-function rules(){openModal('How to play',`<h3>Main rounds</h3><ol><li><strong>Make two teams.</strong> The setup screen lets you choose who starts. The starting team alternates each round.</li><li><strong>Follow the turn banner.</strong> It always names the team that should answer. You choose which student answers for the team.</li><li><strong>Correct answer: points and another guess.</strong> Reveal a match. Its printed points go straight to the current team, and that team guesses again.</li><li><strong>Wrong answer: switch teams.</strong> Press X Wrong answer. The buzzer plays, one shared miss is added, and the other team takes over.</li><li><strong>Five shared misses ends the round.</strong> All remaining answers appear without scoring. The round also ends when every answer is found. Press Next round to continue.</li></ol><h3>Projector and timer</h3><p>Select <strong>Teacher panel + audience window</strong> during setup, or choose <strong>Teacher panel</strong> on the board. Use an extended display and put only the audience window on the projector. Keep the teacher window on your own screen and tap the matching answer. Sound comes from the teacher window.</p><p>Turn on the 10-second timer in setup or on the board. Press the ornament to start, pause or resume. The bell leaves the turn with the team until you score the guess. Each guess resets the timer.</p><h3>Written final round</h3><p>Give each team one sheet and choose one writer. Both teams discuss the same five questions quietly and write one answer per question. The timer starts at 90 seconds by default.</p><p>Collect the sheets, then press Score answers. Keep the audience window on the projector or freeze the projector while you enter the answers. The pencil lets you use the team’s exact wording.  Select each team’s response for each question: matching answers earn their printed points at the reveal. Both teams may score the same answer. No match earns zero. Mark rest 0 fills only the still-unmarked answers. Choose Begin reveals, put the stage on the projector, then reveal one pair at a time. Show winner opens the trophy ceremony.</p><h3>Teacher controls</h3><p>Use + / − Points beside either scorecard to add or subtract points. Undo reverses the last action, including a fifth miss or a score adjustment. Tap a team’s scorecard if you need to change the turn manually.</p><div class="home-tools">${answerPDF}${sheetPDF}</div><p class="note">Original question sets © 2013 Not Just for Elementary, adapted from your supplied classroom games. Original answers and point values are preserved.</p>`,btn('close-modal','Got it','primary'));}
+function rules(){openModal('How to play',`<h3>Main rounds</h3><ol><li><strong>Make two teams.</strong> The setup screen lets you choose who starts. The starting team alternates each round.</li><li><strong>Follow the turn banner.</strong> It always names the team that should answer. You choose which student answers for the team.</li><li><strong>Correct answer: points and another guess.</strong> Reveal a match. Its printed points go straight to the current team, and that team guesses again.</li><li><strong>Wrong answer: switch teams.</strong> Press X Wrong answer. The buzzer plays, one shared miss is added, and the other team takes over.</li><li><strong>Five shared misses ends the round.</strong> All remaining answers appear without scoring. The round also ends when every answer is found. Press Next round to continue.</li></ol><h3>Projector and timer</h3><p>Select <strong>Teacher panel + audience window</strong> during setup, or choose <strong>Teacher panel</strong> on the board. Use an extended display and put only the audience window on the projector. Keep the teacher window on your own screen and tap the matching answer. Sound comes from the teacher window.</p><p>Turn on the 10-second timer in setup or on the board. Press the ornament to start, pause or resume. The bell leaves the turn with the team until you score the guess. Each guess resets the timer.</p><h3>Written final round</h3><p>Give each team one sheet and choose one writer. Read the questions first with pencils down. Tap a question to highlight it on both screens. When both teams are ready, press <strong>Start timer</strong>. Both teams have 90 seconds by default to discuss and write their answers.</p><p>The piano trio plays only during writing. Use Music on or off and the slider to change it separately from game sounds. Pause and Resume also control the music. Reset timer returns to reading.</p><p>Collect the sheets, then press Score answers. Keep the audience window on the projector or freeze the projector while you enter the answers. The pencil lets you use the team’s exact wording.  Select each team’s response for each question: matching answers earn their printed points at the reveal. Both teams may score the same answer. No match earns zero. Mark rest 0 fills only the still-unmarked answers. Choose Begin reveals, put the stage on the projector, then reveal one pair at a time. Show winner opens the trophy ceremony.</p><h3>Teacher controls</h3><p>Use + / − Points beside either scorecard to add or subtract points. Undo reverses the last action, including a fifth miss or a score adjustment. Tap a team’s scorecard if you need to change the turn manually.</p><div class="home-tools">${answerPDF}${sheetPDF}${musicChart}</div><p class="note">Original question sets © 2013 Not Just for Elementary, adapted from your supplied classroom games. Original answers and point values are preserved.</p>`,btn('close-modal','Got it','primary'));}
 function keyModal(){const r=state.rounds[state.currentRound],q=state.pack.rounds[state.currentRound];openModal(`Round ${state.currentRound+1} answer key`,`<p class="teacher-note">Teacher view · Use the separate Audience screen on your classroom display to keep this key private.</p><h3>${h(q.prompt)}</h3><p class="key-turn">${r.phase==='play'?'Now playing: '+h(state.teams[r.turn])+' · a match earns its points immediately.':'This round is complete.'}</p><div class="key-list">${q.answers.map((a,i)=>`<div class="key-row"><span>${i+1}</span><p>${h(a.text)}${a.aliases?`<small>Also accept: ${h(a.aliases)}</small>`:''}</p><b>${a.points}</b>${btn('key-reveal',r.revealed.includes(i)?'Shown':'Give points','secondary small',`data-index="${i}" ${r.revealed.includes(i)||r.phase!=='play'?'disabled':''}`)}</div>`).join('')}</div>`,btn('close-modal','Back to board','primary'));}
 function adjustmentModal(team){
  if(team!==0&&team!==1)return;
  openModal(`Adjust points · ${state.teams[team]}`,`<p class="adjust-current">Current score: <strong>${totals(state)[team]}</strong></p><div class="quick-adjust">${[1,5,10,-1,-5,-10].map(delta=>btn('quick-adjust',`${delta>0?'+':'−'}${Math.abs(delta)}`,'secondary',`data-team="${team}" data-delta="${delta}" aria-label="${delta>0?'Add':'Subtract'} ${Math.abs(delta)} points"`)).join('')}</div><form id="score-adjust-form"><input name="team" type="hidden" value="${team}"><div class="team-fields"><label class="field">Action<select name="operation"><option value="1">Add points</option><option value="-1">Subtract points</option></select></label><label class="field">Number of points<input name="amount" type="number" min="1" max="99999" step="1" value="10" required></label></div></form><p class="note">This changes only this team’s total. Use Undo on the board to reverse it.</p>`,`<button class="primary" type="submit" form="score-adjust-form">Apply points</button>${btn('close-modal','Cancel','secondary')}`);
 }
 function applyAdjustment(team,delta){if(dispatch({type:'ADJUST_POINTS',team,delta})){closeModal(true);toast(`${delta>0?'+':'−'}${Math.abs(delta)} points for ${state.teams[team]}.`);}else toast('Enter a valid adjustment. Scores must stay between −99,999 and 99,999.');}
-function teacherModal(){const ts=totals(state);openModal('Teacher controls',`<div class="teacher-tools">${state.screen==='round'?btn('key','Answer key','secondary'):''}${btn('home','All games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${answerPDF}${sheetPDF}<div class="round-picker">${state.pack.rounds.map((q,i)=>btn('round','Round '+(i+1),'secondary',`data-index="${i}"`)).join('')}${btn('fast','Final round','secondary')}</div></div><form id="teacher-form"><div class="team-fields">${[0,1].map(t=>`<div><label class="field">Team ${t+1} name<input name="name${t}" value="${h(state.teams[t])}" maxlength="28" required></label><label class="field">Team ${t+1} total<input name="score${t}" type="number" step="1" min="-99999" max="99999" value="${ts[t]}" required></label></div>`).join('')}</div><div class="team-fields"><label class="field">Final round time<select name="duration" ${state.fast.status==='running'?'disabled':''}>${[15,30,45,60,90,120].map(n=>`<option value="${n}" ${n===state.fast.duration?'selected':''}>${n} seconds</option>`).join('')}</select><small>${state.fast.status==='running'?'Pause the timer before changing its length.':'Changing the length resets the countdown.'}</small></label><label class="field">Sound volume<input name="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><small>Use Mute sound above to turn all audio off.</small></label></div></form><label class="clock-option"><input form="teacher-form" name="thinking" type="checkbox" ${state.thinking.enabled?'checked':''}> Enable the 10-second thinking timer</label><h3>Classroom display</h3><p>Open the audience window on a second display in extended mode. Choose Teacher panel on the board to keep the answers visible here. Keep this host window on your own screen. Scores and timers stay in sync. Sound plays from this computer.</p><div class="teacher-actions">${btn('test-buzzer',`${icon('volume')} Test buzzer`,'secondary')}${btn('audience',`${icon('screen')} Open audience screen`,'secondary')}${state.screen==='round'?btn(privateBoard?'hide-panel':'panel',privateBoard?'Hide answers':'Teacher panel','secondary'):''}${state.screen==='round'?btn('reset-round','Reset this round','secondary danger'):''}${btn('editor',`${icon('edit')} Edit games`,'secondary')}</div><p class="note">Your game and question edits are saved in this browser. Export edited games to keep a backup or move them to another computer.</p>`,`<button class="primary" type="submit" form="teacher-form">Save settings</button>${btn('close-modal','Close','secondary')}`);}
+function teacherModal(){const ts=totals(state);openModal('Teacher controls',`<div class="teacher-tools">${state.screen==='round'?btn('key','Answer key','secondary'):''}${btn('home','All games','secondary')}${btn('sound',prefs.muted?'Turn sound on':'Mute sound','secondary')}${btn('fullscreen','Full screen','secondary')}${answerPDF}${sheetPDF}${musicChart}<div class="round-picker">${state.pack.rounds.map((q,i)=>btn('round','Round '+(i+1),'secondary',`data-index="${i}"`)).join('')}${btn('fast','Final round','secondary')}</div></div><form id="teacher-form"><div class="team-fields">${[0,1].map(t=>`<div><label class="field">Team ${t+1} name<input name="name${t}" value="${h(state.teams[t])}" maxlength="28" required></label><label class="field">Team ${t+1} total<input name="score${t}" type="number" step="1" min="-99999" max="99999" value="${ts[t]}" required></label></div>`).join('')}</div><div class="team-fields"><label class="field">Final round time<select name="duration" ${state.fast.status==='running'?'disabled':''}>${[15,30,45,60,90,120].map(n=>`<option value="${n}" ${n===state.fast.duration?'selected':''}>${n} seconds</option>`).join('')}</select><small>${state.fast.status==='running'?'Pause the timer before changing its length.':'Changing the length resets the countdown.'}</small></label><label class="field">Sound volume<input name="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><small>Use Mute sound above to turn all audio off.</small></label></div></form><label class="clock-option"><input form="teacher-form" name="thinking" type="checkbox" ${state.thinking.enabled?'checked':''}> Enable the 10-second thinking timer</label><h3>Classroom display</h3><p>Open the audience window on a second display in extended mode. Choose Teacher panel on the board to keep the answers visible here. Keep this host window on your own screen. Scores and timers stay in sync. Sound plays from this computer.</p><div class="teacher-actions">${btn('test-buzzer',`${icon('volume')} Test buzzer`,'secondary')}${btn('audience',`${icon('screen')} Open audience screen`,'secondary')}${state.screen==='round'?btn(privateBoard?'hide-panel':'panel',privateBoard?'Hide answers':'Teacher panel','secondary'):''}${state.screen==='round'?btn('reset-round','Reset this round','secondary danger'):''}${btn('editor',`${icon('edit')} Edit games`,'secondary')}</div><p class="note">Your game and question edits are saved in this browser. Export edited games to keep a backup or move them to another computer.</p>`,`<button class="primary" type="submit" form="teacher-form">Save settings</button>${btn('close-modal','Close','secondary')}`);}
 function resetRoundModal(){openModal('Reset this round?',`<p>This clears the answers, strikes, and earned points for Round ${state.currentRound+1}. Other rounds and Final round stay as they are. You can undo this reset.</p>`,btn('confirm-reset-round','Reset round','primary')+btn('teacher','Keep playing','secondary'));}
 
 function newPack(){return {id:`custom-${Date.now()}`,title:'My classroom game',subtitle:'Made by you',description:'Your questions. Your classroom. Your game show.',icon:'gift',color:'green',rounds:[{prompt:'Write your first question here.',answers:[{text:'Top answer',points:50},{text:'Another answer',points:25}]}],fast:Array.from({length:5},(_,i)=>({prompt:`Final round question ${i+1}`,answers:[{text:'Top answer',points:50},{text:'Another answer',points:25}]}))};}
@@ -195,12 +223,12 @@ document.addEventListener('click',async e=>{
  switch(action){
   case 'paper-menu':paperMenu();break;
   case 'start-form':$('#setup-form')?.requestSubmit();break;
-  case 'home':if($('#modal').open)closeModal(true);if(state?.thinking.endAt!=null)dispatch({type:'THINK_TOGGLE'},{record:false});view='home';entryOpen=privateBoard=breakdown=false;clearEffects();stopSounds();render();window.scrollTo(0,0);break;
+  case 'home':if($('#modal').open)closeModal(true);if(state?.fast.status==='running')dispatch({type:'FAST_PAUSE'},{record:false});if(state?.thinking.endAt!=null)dispatch({type:'THINK_TOGGLE'},{record:false});view='home';entryOpen=privateBoard=breakdown=false;clearEffects();stopSounds();render();window.scrollTo(0,0);break;
   case 'resume':view='game';render();break;
   case 'select-pack':selectedPack=packs().find(p=>p.id===el.dataset.id);view='setup';render();window.scrollTo(0,0);break;
   case 'replay':selectedPack=copy(state.pack);view='setup';render();window.scrollTo(0,0);break;
   case 'intro':if(!sounds.theme.paused){sounds.theme.pause();toast('Intro stopped.');}else if(prefs.muted)toast('Turn sound on to play the intro.');else sound('theme');break;
-  case 'sound':prefs.muted=!prefs.muted;save(PREFS,prefs);if(prefs.muted)stopSounds();else sound('reveal');el.textContent=prefs.muted?'Turn sound on':'Mute sound';el.setAttribute('aria-label',prefs.muted?'Turn sound on':'Mute sound');el.setAttribute('aria-pressed',String(!prefs.muted));el.title=prefs.muted?'Sound off':'Sound on';break;
+  case 'sound':prefs.muted=!prefs.muted;save(PREFS,prefs);if(prefs.muted)stopSounds();else if(state?.fast.status!=='running')sound('reveal');syncMusic();el.textContent=prefs.muted?'Turn sound on':'Mute sound';el.setAttribute('aria-label',prefs.muted?'Turn sound on':'Mute sound');el.setAttribute('aria-pressed',String(!prefs.muted));el.title=prefs.muted?'Sound off':'Sound on';break;
   case 'fullscreen':try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Use your browser’s full-screen option.');}catch{toast('Use your browser’s full-screen option.');}break;
   case 'rules':rules();break;
   case 'close-modal':closeModal();break;
@@ -224,7 +252,7 @@ document.addEventListener('click',async e=>{
   case 'adjust-score':adjustmentModal(t);break;
   case 'quick-adjust':applyAdjustment(t,Number(el.dataset.delta));break;
   case 'mark-rest-zero':dispatch({type:'FAST_MARK_REMAINING'});break;
-  case 'test-buzzer':{const v=$('#teacher-form input[name=volume]');if(v){prefs.volume=Number(v.value);save(PREFS,prefs);}sound('strike');break;}
+  case 'test-buzzer':{const v=$('#teacher-form input[name=volume]');if(v){prefs.volume=Number(v.value);save(PREFS,prefs);syncMusic();}sound('strike');break;}
   case 'next':dispatch({type:'NEXT'});window.scrollTo(0,0);break;
   case 'undo':if(history.length){
    stopSounds();clearEffects();
@@ -238,6 +266,13 @@ document.addEventListener('click',async e=>{
   case 'audience':if(openAudience())toast('Put the audience window on your projector.');break;
   case 'reset-round':resetRoundModal();break;
   case 'confirm-reset-round':dispatch({type:'RESET_ROUND'});closeModal(true);toast('This round has been reset.');break;
+  case 'read-question':
+   if(dispatch({type:'FAST_FOCUS',index:i},{record:false}))$('[data-action="read-question"][data-index="'+i+'"]')?.focus({preventScroll:true});
+   break;
+  case 'music-toggle':
+   prefs.writingMusic=!prefs.writingMusic;
+   if(prefs.writingMusic&&!prefs.musicVolume){prefs.musicVolume=.4;$('#writing-volume').value='40';}
+   save(PREFS,prefs);syncMusic();break;
   case 'timer-start':stopSounds();dispatch({type:'FAST_START'});break;
   case 'timer-pause':dispatch({type:'FAST_PAUSE'});break;
   case 'timer-reset':dispatch({type:'FAST_RESET_TIMER'});break;
@@ -287,11 +322,16 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target),duration=Number(f.get('duration'));prefs.volume=Number(f.get('volume'));save(PREFS,prefs);
   const actions=[{type:'TEAMS',names:[f.get('name0'),f.get('name1')]},{type:'SET_TOTALS',scores:[Number(f.get('score0')),Number(f.get('score1'))]}];
   if(f.has('thinking')!==state.thinking.enabled)actions.push({type:'THINK_ENABLE',enabled:f.has('thinking')});
-  if(duration&&duration!==state.fast.duration)actions.push({type:'DURATION',seconds:duration});group(actions);closeModal(true);toast('Teacher settings saved.');
+  if(duration&&duration!==state.fast.duration)actions.push({type:'DURATION',seconds:duration});group(actions);syncMusic();closeModal(true);toast('Teacher settings saved.');
  }
 });
 document.addEventListener('input',e=>{
- const el=e.target;if(!editorDraft)return;
+ const el=e.target;
+ if(el.id==='writing-volume'&&!audience){
+  prefs.musicVolume=Number(el.value)/100;prefs.writingMusic=prefs.musicVolume>0;
+  save(PREFS,prefs);syncMusic();return;
+ }
+ if(!editorDraft)return;
  if(el.dataset.editTop){editorDraft[el.dataset.editTop]=el.value;dirty();}
  else if(el.dataset.editSection){const q=editorDraft[el.dataset.editSection][Number(el.dataset.editQuestion)],prop=el.dataset.editProperty;if(el.dataset.editAnswer!==undefined)q.answers[Number(el.dataset.editAnswer)][prop]=prop==='points'?Number(el.value):el.value;else q[prop]=el.value;dirty();}
 });
@@ -320,7 +360,9 @@ setInterval(()=>{
  tickClock();
  if(!state||audience)return;
  if(state.fast.status==='running'&&remainingTime(state)===0){
-  dispatch({type:'FAST_EXPIRE'},{record:false});sound('strike');toast('Time’s up! Pencils down.');
+  dispatch({type:'FAST_EXPIRE'},{record:false});
+  if(!prefs.writingMusic||!prefs.musicVolume)sound('thinking-bell');
+  toast('Time’s up! Pencils down.');
  }
  if(state.thinking.endAt!==null&&thinkLeft(state)===0){
   dispatch({type:'THINK_EXPIRE'},{record:false});sound('thinking-bell');toast('Time’s up! Score the guess or restart the timer.');
@@ -358,6 +400,7 @@ window.addEventListener('storage',e=>{
  if(audience&&e.key===DISPLAY&&e.newValue){try{receiveState(JSON.parse(e.newValue));}catch{}}
 });
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)writingMusic.resync();});
 setStage();render();openCurtains();
 
 if(migratedSession&&!audience){persist();toast('Your saved game and previous scores are ready.');}

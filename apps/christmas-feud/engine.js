@@ -73,6 +73,7 @@ export function restoreGame(input) {
  if(!durations.includes(s.fast.duration)||!['ready','running','paused','ended'].includes(s.fast.status)||!Number.isFinite(s.fast.remaining)||s.fast.remaining<0||(s.fast.status==='running'&&!Number.isFinite(s.fast.endAt))||s.fast.selections.length!==2)throw Error('Invalid final round.');
  s.fast.selections.forEach(row=>{if(row.length!==pack.fast.length||!row.every((n,i)=>n===null||(Number.isInteger(n)&&n>=-1&&n<pack.fast[i].answers.length)))throw Error('Invalid final answers.');});
  const f=s.fast,c=s.thinking;
+ if(f.focus!=null&&(!Number.isInteger(f.focus)||f.focus<0||f.focus>=pack.fast.length))throw Error('Invalid reading focus.');
  if(!c||typeof c.enabled!=='boolean'||!Number.isFinite(c.remaining)||c.remaining<0||c.remaining>THINK_MS||(c.endAt!==null&&!Number.isFinite(c.endAt)))throw Error('Invalid thinking timer.');
  if(!Number.isInteger(f.revealed)||f.revealed<0||f.revealed>pack.fast.length||!Array.isArray(f.written)||f.written.length!==2||f.written.some(row=>!Array.isArray(row)||row.length!==pack.fast.length||row.some(a=>typeof a!=='string'||a.length>90)))throw Error('Invalid final reveal.');
  if(f.cueEnds!==null&&(s.screen!=='fast-reveal'||!Number.isFinite(f.cueEnds)||f.revealed>=pack.fast.length))throw Error('Invalid drumroll.');
@@ -111,10 +112,19 @@ export function transition(state, action) {
   case 'NEXT': if(!onRound||r.phase!=='complete')break;if(s.currentRound<s.rounds.length-1)s.currentRound++;else s.screen='fast';break;
   case 'GO_ROUND': if(Number.isInteger(action.index)&&action.index>=0&&action.index<s.rounds.length){s.currentRound=action.index;s.screen='round';}break;
   case 'GO_FAST': s.screen='fast';break;
-  case 'FAST_START': if(['ready','paused'].includes(s.fast.status)&&s.fast.remaining>0){s.fast.status='running';s.fast.endAt=action.now+s.fast.remaining;}break;
+  case 'FAST_FOCUS':
+   if(s.screen==='fast'&&f.status==='ready'&&Number.isInteger(action.index)&&s.pack.fast[action.index]){
+    f.focus=f.focus===action.index?null:action.index;
+   }
+   break;
+  case 'FAST_START':
+   if(s.screen==='fast'&&['ready','paused'].includes(f.status)&&f.remaining>0){
+    f.focus=null;f.status='running';f.endAt=now+f.remaining;
+   }
+   break;
   case 'FAST_PAUSE': if(s.fast.status==='running'){s.fast.remaining=remainingTime(s,action.now);s.fast.endAt=null;s.fast.status=s.fast.remaining?'paused':'ended';}break;
   case 'FAST_EXPIRE': if(s.fast.status==='running'&&remainingTime(s,action.now)===0){s.fast.status='ended';s.fast.remaining=0;s.fast.endAt=null;}break;
-  case 'FAST_RESET_TIMER': s.fast.status='ready';s.fast.remaining=s.fast.duration*1000;s.fast.endAt=null;break;
+  case 'FAST_RESET_TIMER': f.focus=null;s.fast.status='ready';s.fast.remaining=s.fast.duration*1000;s.fast.endAt=null;break;
   case 'FAST_SCORE': s.screen='fast-score';if(s.fast.status==='running'){s.fast.remaining=remainingTime(s,action.now);s.fast.status=s.fast.remaining?'paused':'ended';s.fast.endAt=null;}break;
   case 'FAST_SELECT': {
    const {team:t,question:i,answer:a}=action;
@@ -143,7 +153,7 @@ export function transition(state, action) {
   case 'TEAMS': if(Array.isArray(action.names)&&action.names.length===2)s.teams=action.names.map((n,i)=>String(n).trim().slice(0,28)||`Team ${i+1}`);break;
   case 'ADJUST_POINTS': if(isTeam(action.team)&&Number.isInteger(action.delta)&&Math.abs(action.delta)<=99999&&Math.abs(totals(s)[action.team]+action.delta)<=99999)s.adjustments[action.team]+=action.delta;break;
   case 'SET_TOTALS': {const current=totals(s);if(action.scores?.length===2&&action.scores.every(n=>Number.isInteger(n)&&Math.abs(n)<=99999))s.adjustments=s.adjustments.map((n,i)=>n+action.scores[i]-current[i]);break;}
-  case 'DURATION': if(durations.includes(action.seconds)&&s.fast.status!=='running'){s.fast.duration=action.seconds;s.fast.remaining=action.seconds*1000;s.fast.status='ready';s.fast.endAt=null;}break;
+  case 'DURATION': if(durations.includes(action.seconds)&&s.fast.status!=='running'){f.focus=null;s.fast.duration=action.seconds;s.fast.remaining=action.seconds*1000;s.fast.status='ready';s.fast.endAt=null;}break;
   case 'RESET_ROUND': if(onRound){resetThinking(s);s.rounds[s.currentRound]=blankRound(q,s.currentRound,s.startingTeam);}break;
  }
  if(s.screen!==state.screen||s.currentRound!==state.currentRound){

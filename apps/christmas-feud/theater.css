@@ -152,3 +152,24 @@
 
 .margin-prints{pointer-events:none;position:absolute;left:9.41%;top:37.9%;width:7.4%;height:37.1%;mix-blend-mode:multiply;opacity:.95}
 .fast-stage .print-star{display:none}
+
+/* Read together first. The five cards stay in position as writing begins. */
+.fast-stage .paper-fast-questions{display:grid;grid-template-rows:repeat(var(--lines),minmax(0,1fr));gap:.50cqw}
+.fast-stage .paper-fast-question{width:100%;min-width:0;min-height:0;text-align:left;padding:.31cqw 1.05cqw;gap:.86cqw;border:0;border-radius:.1cqw;font-family:Arial,sans-serif}
+.fast-stage .paper-fast-question b{font-size:min(2.3cqw,calc(14cqw / var(--lines)));text-align:center}
+.fast-stage .paper-fast-question span{display:flex;align-items:center;min-width:0;flex:1;height:100%;font-size:1.49cqw;font-weight:700;line-height:1.12;overflow-wrap:anywhere}
+.fast-stage button.paper-fast-question:hover{box-shadow:inset 0 0 0 .18cqw #bd842c}
+.fast-stage .paper-fast-question.reading{background:#163f32;color:#fff6df;box-shadow:inset 0 0 0 .18cqw #ebc56c,.1cqw .2cqw .25cqw #030a1a60}
+.fast-stage .reading b{color:#ffdb85}
+.fast-stage .paper-control.control-1{font-size:1.94cqw;line-height:1.04}
+.fast-stage .paper-round-status{width:57.8%;left:21.25%;font-size:.95cqw;display:grid;place-items:center;padding:.02cqw .22cqw}
+.music-wing{position:absolute;top:38.4%;right:4.1%;width:13.1%;display:grid;gap:.68cqw}
+.music-card,.music-wing .print-team{border:.11cqw solid #c49c52;border-radius:.14cqw;box-shadow:.1cqw .22cqw .34cqw #030a1a87;text-align:center}
+.music-card{background:#153e33;color:#fff0cf;padding-bottom:.56cqw}
+.music-switch{background:none;color:inherit;width:100%;border:0;padding:.53cqw 0 .37cqw;font:bold 1.35cqw Georgia,serif}
+.music-switch span{color:#ffe08f;margin-right:.15cqw}
+.music-switch[aria-pressed=false]{color:#f7d5b0}
+.music-switch:hover,.print-team:hover{filter:brightness(1.13);text-decoration:underline}
+.music-card input{display:block;width:82%;padding:0;height:1.9cqw;margin:0 auto .28cqw;accent-color:#f5c562;cursor:pointer;touch-action:none}
+.music-card small{display:block;font:italic 1.01cqw/1.15 Georgia,serif;color:#ffe6ab}
+.music-wing .print-team{font:700 1.03cqw Georgia,serif;color:#662522;background:#f9e6c6;padding:.61cqw .14cqw;text-decoration:none}

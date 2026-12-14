@@ -4,6 +4,7 @@ const h = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const b = (action,label,cls='',attrs='') => `<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
 export const answerPDF = '<a class="secondary" href="./assets/Christmas-Feud-All-Answer-Keys.pdf" target="_blank" rel="noopener">Printable answer keys · all 3 games</a>';
 export const sheetPDF = '<a class="secondary" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf" target="_blank" rel="noopener">Printable final-round sheets · all 3 games</a>';
+export const musicChart = '<a class="secondary" href="./assets/Snow-on-the-Keys.pdf" target="_blank" rel="noopener">Writing music · lead sheet</a>';
 const footer = items => `<nav class="paper-controls host-only" aria-label="Game controls">${items.map((item,i)=>b(item.action,h(item.label),`paper-control control-${i+1}`,`${item.disabled?'disabled':''} ${item.attrs||''}`)).join('')}</nav>`;
 function scores(state) {
  const values=totals(state),r=state.rounds[state.currentRound],onRound=state.screen==='round',playing=onRound&&r.phase==='play';
@@ -56,10 +57,32 @@ function round({state,history,audience,privateBoard}){
  `<p class="paper-round-status" role="status">${h(status)}</p>`+
  footer([{action:'strike',label:'× WRONG ANSWER',disabled:done},{action:'undo',label:'UNDO',disabled:!history.length},host?{action:'audience',label:'SHOW AUDIENCE'}:{action:'key',label:'ANSWER KEY'},{action:'next',label:state.currentRound===state.rounds.length-1?'FINAL ROUND':'NEXT ROUND',disabled:!done}]);
 }
-function fast({state,history}){
- const f=state.fast,ready=f.status==='ready';
- const content=ready?`<div class="fast-paper-ready cream-sheet"><h2>Both teams, get ready!</h2><p>One answer sheet and one writer per team. Discuss quietly and write one answer for each of the ${state.pack.fast.length} questions.</p><strong>${f.duration} seconds</strong><p>The questions appear when the timer starts. Both teams can earn points for the same answer.</p><div class="final-sheet-link host-only">${sheetPDF}</div></div>`:`<div class="paper-fast-questions">${state.pack.fast.map((q,i)=>`<div class="paper-fast-question cream-sheet"><b>${i+1}</b><p>${h(q.prompt)}</p></div>`).join('')}</div>`;
- return scores(state)+banner(f.status==='ended'?'Time’s up!':f.status==='paused'?'Final round · paused':'Final round')+board(content,'fast-board')+`<div class="paper-timer"><strong data-clock>${Math.ceil(remainingTime(state)/1000)}</strong><span>SECONDS</span></div>`+footer([{action:f.status==='running'?'timer-pause':'timer-start',label:f.status==='running'?'PAUSE':f.status==='paused'?'RESUME':'START',disabled:f.status==='ended'},{action:'undo',label:'UNDO',disabled:!history.length},{action:'fast-score',label:'SCORE ANSWERS'},{action:'timer-reset',label:'RESET TIMER',disabled:ready}]);
+function fast({state,history,audience,prefs={}}){
+ const f=state.fast,ready=f.status==='ready',ended=f.status==='ended',playing=f.status==='running';
+ const heading=ready?'Final round · Listen first':playing?'Final round · Write your answers':ended?'Time’s up! Pencils down.':'Final round · Paused';
+ const instruction=ready?(audience?'Pencils down until the timer starts.':'Tap a question to highlight it. Press Start Timer when both teams are ready.'):
+  ended?'Hand your answer sheets to the teacher.':playing?'Write one answer for each question. Both teams can earn points for the same answer.':'Keep your place. Wait for the timer to resume.';
+ const questions=state.pack.fast.map((q,i)=>{
+  const selected=ready&&f.focus===i;
+  const row=`<b>${i+1}</b><span class="fit-paper-text">${h(q.prompt)}</span>`;
+  const classes=`paper-fast-question cream-sheet${selected?' reading':''}`;
+  return ready&&!audience?b('read-question',row,classes,`data-index="${i}" aria-pressed="${selected}"`):`<div class="${classes}">${row}</div>`;
+ }).join('');
+ const on=prefs.writingMusic!==false;
+ const controls=audience?'':`<aside class="music-wing host-only" aria-label="Writing music">
+   <div class="music-card">
+    <button type="button" data-action="music-toggle" aria-pressed="${on}" aria-label="Writing music" class="music-switch"><span aria-hidden="true">♫</span> Music ${on?'on':'off'}</button>
+    <input type="range" min="0" max="100" step="5" value="${Math.round((prefs.musicVolume??.4)*100)}" aria-label="Writing music volume" id="writing-volume">
+    <small data-music-caption>${prefs.muted||prefs.volume===0?'Game sound muted':!on||prefs.musicVolume===0?'Music off':'Snow on the Keys'}</small>
+   </div>
+   ${ready?'<a class="print-team" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf" target="_blank" rel="noopener">Print team sheets</a>':''}
+  </aside>`;
+ return scores(state)+banner(heading)+board(`<div class="paper-fast-questions" style="--lines:${state.pack.fast.length}">${questions}</div>`,'fast-board')+
+  `<div class="paper-timer"><strong data-clock>${Math.ceil(remainingTime(state)/1000)}</strong><span>SECONDS</span></div>
+  ${controls}<p class="paper-round-status">${h(instruction)}</p>`+
+  footer([{action:'fast-score',label:'SCORE ANSWERS'},{action:'undo',label:'UNDO',disabled:!history.length},
+   {action:playing?'timer-pause':'timer-start',label:playing?'PAUSE':ready?'START TIMER':ended?'TIME’S UP':'RESUME',disabled:ended},
+   {action:'timer-reset',label:'RESET TIMER',disabled:ready}]);
 }
 function fastScore({state,history,audience,entryOpen}){
  const count=state.pack.fast.length, done=fastComplete(state);

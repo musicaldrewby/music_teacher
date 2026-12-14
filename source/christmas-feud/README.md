@@ -15,10 +15,22 @@ After **five shared misses**, any remaining envelopes open without earning point
 
 ## Written finale
 
-1. Give each team one sheet and one writer. Press **Start** to show the five questions. Both teams write during the same **90 seconds**. Adjust the time in setup or Teacher Menu.
-2. Collect the sheets and choose **Score answers**. Select a matching response or **No match · 0**. The pencil lets you add the team's exact wording while using the printed point value. Both teams can earn the same answer. **Mark rest 0** fills only blanks.
-3. Choose **Begin reveals**. If you froze the projector, resume it now. Each press of **Reveal** plays a drumroll and shows one pair of answers. Only that pair's points are added to the hanging scorecards. **Cancel** interrupts the drumroll. **Undo** reseals the pair. **Edit sheets** allows scoring corrections.
-4. Choose **Show winner** for the curtain call, trophy and applause. **Score details** shows the main rounds, final points and any manual adjustments.
+1. Give each team one sheet and one writer. All five questions appear immediately in **Listen first**. Tap a question to highlight it on both screens as you read. Tap it again to clear the highlight. Take as long as you need.
+2. Press **Start Timer** to begin writing. Both teams have **90 seconds** by default. Pause and Resume control the clock and background music together. Reset Timer returns to reading. Adjust the time in setup or Teacher Menu.
+3. Collect the sheets and choose **Score answers**. Select a matching response or **No match · 0**. The pencil lets you add the team's exact wording while using the printed point value. Both teams can earn the same answer. **Mark rest 0** fills only blanks.
+4. Choose **Begin reveals**. If you froze the projector, resume it now. Each press of **Reveal** plays a drumroll and shows one pair of answers. Only that pair's points are added to the hanging scorecards. **Cancel** interrupts the drumroll. **Undo** reseals the pair. **Edit sheets** allows scoring corrections.
+5. Choose **Show winner** for the curtain call, trophy and applause. **Score details** shows the main rounds, final points and any manual adjustments.
+
+### Writing music
+
+*Snow on the Keys* pairs **Deck the Halls** in swing time with **We Wish You a Merry Christmas** as a jazz waltz. The 96 bpm arrangement lasts exactly 90 seconds. Piano and double bass use sampled instruments, with softly synthesized wire brushes. Only the teacher window plays audio. The music switch and slider on the right affect writing music independently of the other sounds. The starting level is 40% of the game's master volume.
+
+Shorter timers use the closing section of the same performance. The 120-second option reprises twelve bars. Web Audio schedules the final chord against the timer deadline. If the track loads late, it joins in progress. Opening the scoring sheets stops the music.
+
+- [Listen to the recorded arrangement](dist/assets/Snow-on-the-Keys.mp3)
+- [Print the one-page lead sheet](dist/assets/Snow-on-the-Keys.pdf) or open **Writing music · lead sheet** in Teacher Menu.
+
+The published files are ready to use. To reproduce the recording, run `python -B scripts/winter_trio.py` with NumPy, SciPy, pyFluidSynth, TimGM6mb and FFmpeg. To engrave the score from the same note data, run `python -B scripts/make-trio-chart.py` with Verovio, CairoSVG, PyMuPDF, ReportLab and DejaVu Sans Bold.
 
 ## Saved games and editing
 
@@ -30,7 +42,7 @@ Audience sync uses BroadcastChannel with a storage-event fallback. It is intende
 
 ## Printable materials
 
-Both PDFs are in Teacher Menu.
+Both classroom PDFs are in Teacher Menu alongside the lead sheet.
 
 - `dist/assets/Christmas-Feud-All-Answer-Keys.pdf` is a six-page teacher key for all three games, including points and accepted equivalents.
 - `dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf` has three pages, one per game, with two identical half-page team sheets. Print the selected page and cut across the center. No answers or point values are printed on student sheets.
