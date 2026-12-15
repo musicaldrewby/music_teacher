@@ -1,6 +1,21 @@
 # Christmas Feud
 
-Interactive classroom adaptations of the supplied Christmas Feud, Christmas Feud 2, and Christmas Songs Feud PowerPoints. Original question sets © 2013 Not Just for Elementary. The three supplied games contain nine main rounds and fifteen final-round questions. Original answers and point values are preserved.
+Six games share a single stage. Each game has three main rounds and five questions for its written finale. The first three adapt the supplied PowerPoints and preserve their original answers and scores. Original question sets © 2013 Not Just for Elementary.
+
+| Game | Theme | Teacher key | Team sheet |
+| --- | --- | --- | --- |
+| 1. Christmas Feud | Holiday favorites | 1–2 | 1 |
+| 2. Christmas Feud 2 | Animals, cartoons and gifts | 3–4 | 2 |
+| 3. Christmas Songs Feud | Songs and lyrics | 5–6 | 3 |
+| 4. Snow Day Feud | Outdoor fun, family games and pizza | 7–8 | 4 |
+| 5. Christmas Kitchen | Cookies, holiday dinner and pie | 9–10 | 5 |
+| 6. North Pole Party | Santa, hidden presents and the elves’ band | 11–12 | 6 |
+
+### How the new games are scored
+
+Games 4–6 adapt published U.S. survey results into classroom questions. Respondents answered the original polls. The games use selected categories, sometimes with simpler names or a holiday setting. Some polls allowed several choices or measured how often a food won a head-to-head comparison.
+
+Each board divides **100 game points** among the selected answers. For each answer, the target is 100 times its percentage divided by the sum of the percentages on that board. Whole-point rounding preserves order, equal percentages share a score, and the board totals exactly 100. The teacher keys show the original measures, links and game points. No live polling is required.
 
 ## Classroom play
 
@@ -44,16 +59,16 @@ Audience sync uses BroadcastChannel with a storage-event fallback. It is intende
 
 Both classroom PDFs are in Teacher Menu alongside the lead sheet.
 
-- `dist/assets/Christmas-Feud-All-Answer-Keys.pdf` is a six-page teacher key for all three games, including points and accepted equivalents.
-- `dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf` has three pages, one per game, with two identical half-page team sheets. Print the selected page and cut across the center. No answers or point values are printed on student sheets.
+- `dist/assets/Christmas-Feud-All-Answer-Keys.pdf` is a twelve-page teacher key for all six games, including points and accepted equivalents.
+- `dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf` has six pages, one per game, with two identical half-page team sheets. Print the selected page and cut across the center. No answers or point values are printed on student sheets.
 
-Custom browser edits do not change these original-game PDFs. Regenerate both from `dist/data.js` with `python scripts/make-answer-keys.py` (ReportLab and pypdf required).
+Custom browser edits do not change these PDFs. Regenerate both from `dist/data.js` and `dist/games.js` with `python scripts/make-answer-keys.py` (ReportLab and pypdf required).
 
 ## Development and validation
 
 Buildless ES modules live in `dist/`. All assets are local. Serve that directory over HTTP. Opening index.html as a file may block module loading. `.openai/hosting.json` declares the static output and Site identity.
 
-Run `npm test` and check the JavaScript modules with `node --check`. The tests cover the supplied questions and point values, main-round rules, saved games, corrections, both timers, audience privacy, staged scoring, and migration.
+Run `npm test` and check the JavaScript modules with `node --check`. The tests cover the supplied questions and point values, the new survey calculations and print links, main-round rules, saved games, corrections, both timers, audience privacy, staged scoring, and migration.
 
 The original PowerPoint audio was converted to MP3 for browser playback. The new orchestral cues are rendered by `scripts/theater-music.py` with NumPy, FluidSynth, TimGM6mb and FFmpeg. Set `FEUD_SOUNDFONT` to use a different General MIDI bank. Rendering is optional. The game includes the audio files. The teacher window plays sound after a user action to avoid echoes. Wrong-answer audio has a Web Audio buzzer fallback, and Teacher controls include Test buzzer. Muted and zero-volume states show a message when the host tries the buzzer. Reduced-motion preferences suppress decorative animations.
 

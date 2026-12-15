@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ORIGINAL_PACKS} from '../dist/data.js';
+import {BUILTIN_PACKS, POLLS, SURVEY_PACKS} from '../dist/games.js';
 import {paperScene} from '../dist/paper-view.js';
 import {THINK_MS,ROLL_MS,audienceState,thinkLeft,copy,createGame,transition,restoreGame,roundPoints,totals,fastPoints,fastComplete,remainingTime,validatePack} from '../dist/engine.js';
 const run=(s,...actions)=>actions.reduce(transition,s);
@@ -133,10 +134,10 @@ test('the optional ornament pauses, reloads, expires without a penalty and reset
  assert.deepEqual(s.thinking,initial.thinking);
 });
 const screen=(state,audience=false,privateBoard=true,entryOpen=true)=>paperScene({
- state,view:'game',packs:ORIGINAL_PACKS,history:[],audience,privateBoard,entryOpen
+ state,view:'game',packs:BUILTIN_PACKS,history:[],audience,privateBoard,entryOpen
 });
 test('the private panel exposes the answer key only on the host board for every main round',()=>{
- for(const pack of ORIGINAL_PACKS)for(let i=0;i<pack.rounds.length;i++){
+ for(const pack of BUILTIN_PACKS)for(let i=0;i<pack.rounds.length;i++){
   const s=transition(createGame(pack),{type:'GO_ROUND',index:i});
   const host=screen(s),display=screen(audienceState(s),true);
   assert.equal((host.match(/Give \d+ points to/g)||[]).length,pack.rounds[i].answers.length);
@@ -196,4 +197,76 @@ test('version two saves retain previously displayed main and final points and st
  assert.throws(()=>restoreGame({...s,fast:{...s.fast,cueEnds:1000}}));
  assert.throws(()=>restoreGame({...s,fast:{...s.fast,revealed:99}}));
  assert.throws(()=>restoreGame({...s,thinking:{...s.thinking,remaining:-1}}));
+});
+
+test('each new board has a source and allocates exactly 100 points while preserving ties and ranks',()=>{
+ assert.deepEqual(BUILTIN_PACKS.slice(0,3),ORIGINAL_PACKS);
+ assert.equal(SURVEY_PACKS.length,3);
+ assert.equal(new Set(BUILTIN_PACKS.map(p=>p.id)).size,6);
+ const prompts = new Set(BUILTIN_PACKS.flatMap(p=>p.rounds.concat(p.fast)).map(q=>q.prompt));
+ assert.equal(prompts.size,48);
+ for(const p of SURVEY_PACKS){
+  assert.equal(p.rounds.length,3);
+  assert.equal(p.fast.length,5);
+  validatePack(p);
+  for(const q of p.rounds.concat(p.fast)){
+   assert.equal(new URL(POLLS[q.poll].url).protocol,'https:');
+   assert.ok(POLLS[q.poll].name && q.measure);
+   const sum = q.answers.reduce((s,a)=>s+a.percent,0);
+   assert.equal(q.answers.reduce((s,a)=>s+a.points,0),100);
+   assert.equal(new Set(q.answers.map(a=>a.text)).size,q.answers.length);
+   for(const [i,a] of q.answers.entries()){
+    assert.ok(a.percent>0 && a.percent<=100 && a.points>0);
+    assert.ok(Math.abs(100*a.percent/sum - a.points)<1.5,q.prompt);
+    if(i){
+     const prev=q.answers[i-1];
+     assert.ok(prev.percent>=a.percent);
+     assert.equal(Math.sign(prev.points-a.points),Math.sign(prev.percent-a.percent));
+    }
+   }
+  }
+ }
+});
+
+test('the six choices and written round print links agree with the PDF page order',()=>{
+ const home=paperScene({state:null,view:'home',packs:BUILTIN_PACKS});
+ assert.equal((home.match(/data-action="select-pack"/g)||[]).length,6);
+ for(const [i,p] of BUILTIN_PACKS.entries()){
+  assert.ok(home.includes(p.title));
+  const s=run(createGame(p),{type:'GO_FAST'});
+  assert.ok(screen(s).includes('Answer-Sheets.pdf#page='+(i+1)+'"'));
+  assert.doesNotMatch(screen(s,true),/Answer-Sheets/);
+  s.pack.fast[0].prompt='Teacher revision';
+  assert.doesNotMatch(screen(s),/Answer-Sheets/);
+ }
+});
+
+test('all three survey games score every round and a shared written final through to results',()=>{
+ for(const p of SURVEY_PACKS){
+  let s=createGame(p);
+  for(const [round,q] of p.rounds.entries()){
+   assert.equal(s.currentRound,round);
+   assert.equal(s.rounds[round].turn,round%2);
+   for(const index of q.answers.keys())s=transition(s,{type:'REVEAL',index});
+   assert.equal(s.rounds[round].phase,'complete');
+   assert.equal(roundPoints(s,round%2),100);
+   s=transition(restoreGame(s),{type:'NEXT'});
+  }
+  assert.equal(s.screen,'fast');
+  assert.deepEqual(totals(s),[200,100]);
+  s=run(s,{type:'FAST_START',now:10},{type:'FAST_SCORE',now:90010});
+  for(let question=0;question<5;question++)for(const team of [0,1]){
+   s=transition(s,{type:'FAST_SELECT',question,team,answer:0});
+  }
+  s=transition(s,{type:'FAST_STAGE'});
+  assert.deepEqual(totals(s),[200,100]);
+  for(let i=0;i<5;i++){
+   const now=91000+i*2000;
+   s=run(s,{type:'FAST_CUE',now},{type:'FAST_REVEAL',now:now+ROLL_MS});
+  }
+  const bonus=p.fast.reduce((sum,q)=>sum+q.answers[0].points,0);
+  s=transition(s,{type:'RESULTS'});
+  assert.equal(s.screen,'results');
+  assert.deepEqual(totals(s),[200+bonus,100+bonus]);
+ }
 });

@@ -1,32 +1,32 @@
 {
   "source_url": "https://drews-christmas-feud.musicaldrewby.chatgpt.site/",
-  "source_commit": "571645bd73f4e558225116216da9272d3544e6d7",
+  "source_commit": "77e36664a78fd60ad7491238985822701f71c976",
   "mirrored_on": "2026-12-14",
   "public_url": "https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/",
   "files": [
     {
       "path": "source/christmas-feud/README.md",
-      "size": 7594,
-      "sha256": "97b849059522e9e84e12ead945cae0c20e6b6484415495397bbcaea84d363554",
-      "blob_sha": "a5e46375ac1f169a225cf3cc631e42771282c831"
+      "size": 8778,
+      "sha256": "7072103cb9abd63c6f91b4c7cf7999c2a4e1bb8455e276385333889cb20a4dbb",
+      "blob_sha": "14728f1092dd7fad4a4d93a4f094cab7eb2269ad"
     },
     {
       "path": "apps/christmas-feud/app.js",
-      "size": 41586,
-      "sha256": "c9e7020dba1cdfec7e29fbd1382c0a7c472ec066a7e26afe6db489ee5b60e4a5",
-      "blob_sha": "53da180304033e5aa08b3bf6d817c04eb39b239d"
+      "size": 41948,
+      "sha256": "e47fcea44534314d2045711be9161e21801d71d9f995c32671b70404de8178b0",
+      "blob_sha": "62e48b6a97249ae9466d48ed646009a50fbd0b89"
     },
     {
       "path": "apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf",
-      "size": 13183,
-      "sha256": "4632289fce508193c9df4b52577b283b39044db7f426bb87065fbb2395036299",
-      "blob_sha": "fe0f83fb5df070ae0807d6aa9e94fb1807334e48"
+      "size": 38285,
+      "sha256": "62dcacd73d7798bf34a7baf485a8ebb3b9f524907082ad482e97e8205c1e62c5",
+      "blob_sha": "0b1a5612e8acf05e581e36bfb0c95d0f12499383"
     },
     {
       "path": "apps/christmas-feud/assets/Christmas-Feud-Final-Answer-Sheets.pdf",
-      "size": 4967,
-      "sha256": "2ea8b0df2639a3d37cc5aba2d8dab83bf5231bd246b8955a0ffd79dc9ee8b2b1",
-      "blob_sha": "9d66e979fa9adc964d54798000c9137f6d934b89"
+      "size": 10045,
+      "sha256": "4ddfdb3e28a33b6e4a81c604974c5c8deecd90dc880bdedc23e06c947e5833f4",
+      "blob_sha": "d8e2e12e1c9c747bcf3e152796674e28d7d8a101"
     },
     {
       "path": "apps/christmas-feud/assets/Snow-on-the-Keys.mp3",
@@ -143,22 +143,28 @@
       "blob_sha": "523d88df6c6670a3873876e8ba32ff7de05800c5"
     },
     {
+      "path": "apps/christmas-feud/games.js",
+      "size": 11414,
+      "sha256": "17bf69edd2769fbf13254d9bfd56593d4a2a603270de9888aa291757a93831aa",
+      "blob_sha": "d364fc2916fb5b2c33cae3c629f343abb269d91e"
+    },
+    {
       "path": "apps/christmas-feud/index.html",
-      "size": 1161,
-      "sha256": "011eef60c17b4981e98c0fa656e584bf57a08d64ab25d44035b20010891e79e8",
-      "blob_sha": "f7ec5c19f8e75418c71713ea6e9ff79b322f7538"
+      "size": 1159,
+      "sha256": "5fbabb5ddc71fdacd643707133f3f71d6624890017255af0e7a7ffdc41d6d909",
+      "blob_sha": "d48fdf14e81f57d187f27f1c96c5a7e2b28bf3b7"
     },
     {
       "path": "apps/christmas-feud/paper-view.js",
-      "size": 21017,
-      "sha256": "9699060f6f53bc11975fb0f04d3360c67083d9316d9c8716c060b3e7dd83e079",
-      "blob_sha": "41a7f0f7126aec3c175ff2354053c8eb67b405a1"
+      "size": 21520,
+      "sha256": "5e778e058512877e85a27ac57cdb5f3e495aa1e0c0c27c1b2359ba5d80138359",
+      "blob_sha": "59e9012452892c50fa6ebaaa322b60273c41acaa"
     },
     {
       "path": "apps/christmas-feud/paper.css",
-      "size": 21657,
-      "sha256": "77827d71e91ddae2834607abbb22b2aca32c92885e763fd6fc75a72786f417fc",
-      "blob_sha": "7dfcdad431110b9516699e4bd89426588b73ce9a"
+      "size": 22288,
+      "sha256": "2bd1270579fd52df8abccc3ad5f4c3c7b0c3dc2af1274139d7acac94465f208f",
+      "blob_sha": "9708f9af47fb00afbc15534a3a986a3d2fd23c33"
     },
     {
       "path": "apps/christmas-feud/styles.css",
@@ -192,9 +198,9 @@
     },
     {
       "path": "source/christmas-feud/scripts/make-answer-keys.py",
-      "size": 6253,
-      "sha256": "e392f9b80a8cdfa37228c4bd8fcc91df68c8129e88c57f12a4c04e3dcdf83fbf",
-      "blob_sha": "df87abc4a550ee54ade0c85081ec81311fcd64c7"
+      "size": 7878,
+      "sha256": "06713466891dd1abafc0452c16fb4bb197acd6d9eb4db80cad6062e2680e0bfe",
+      "blob_sha": "a46d4436446acc583f45b458e4c23f0b9f334ea7"
     },
     {
       "path": "source/christmas-feud/scripts/make-trio-chart.py",
@@ -216,15 +222,15 @@
     },
     {
       "path": "source/christmas-feud/tests/engine.test.js",
-      "size": 14276,
-      "sha256": "1fba00ece689c8b91085d3b725938b2a247f69766e971528f525a6c3f398ac07",
-      "blob_sha": "f87c232dc25f7223b60049d8f23a690de9d89ade"
+      "size": 17341,
+      "sha256": "c4175769a0d6d301617aa99f2c9d6c016d5d9714205a4674573b3ef8c2338299",
+      "blob_sha": "b57dce6e08290c12e2c2c176149867feaeaa2f6f"
     },
     {
       "path": "source/christmas-feud/tests/writing.test.js",
-      "size": 5259,
-      "sha256": "3924d15a280879c7cf467e57e5685c68d56cbb62fd96b5160327c3f36804f990",
-      "blob_sha": "9c31e495b4eacbc179e3059231b5669f8e3578db"
+      "size": 5255,
+      "sha256": "1a83c4de38038be40cfce37521a0a1a5988a8ca392bd919e0cae492a86d0a59a",
+      "blob_sha": "5e5062278e72c73c59d33896f1f32d1c15c8248b"
     }
   ]
 }

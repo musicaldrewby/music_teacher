@@ -1,21 +1,39 @@
+import {BUILTIN_PACKS} from './games.js';
 import {roundPoints, totals, fastPoints, remainingTime, thinkLeft, fastComplete} from './engine.js';
 
 const h = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const b = (action,label,cls='',attrs='') => `<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
-export const answerPDF = '<a class="secondary" href="./assets/Christmas-Feud-All-Answer-Keys.pdf" target="_blank" rel="noopener">Printable answer keys · all 3 games</a>';
-export const sheetPDF = '<a class="secondary" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf" target="_blank" rel="noopener">Printable final-round sheets · all 3 games</a>';
+export const answerPDF = '<a class="secondary" href="./assets/Christmas-Feud-All-Answer-Keys.pdf" target="_blank" rel="noopener">Printable answer keys · all 6 games</a>';
+export const sheetPDF = '<a class="secondary" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf" target="_blank" rel="noopener">Printable final-round sheets · all 6 games</a>';
 export const musicChart = '<a class="secondary" href="./assets/Snow-on-the-Keys.pdf" target="_blank" rel="noopener">Writing music · lead sheet</a>';
 const footer = items => `<nav class="paper-controls host-only" aria-label="Game controls">${items.map((item,i)=>b(item.action,h(item.label),`paper-control control-${i+1}`,`${item.disabled?'disabled':''} ${item.attrs||''}`)).join('')}</nav>`;
 function scores(state) {
  const values=totals(state),r=state.rounds[state.currentRound],onRound=state.screen==='round',playing=onRound&&r.phase==='play';
  return [0,1].map(t=>`<button class="paper-team team-${t} ${playing&&r.turn===t?'is-playing':''}" data-action="control" data-team="${t}" ${playing?'':'disabled'} aria-label="${h(state.teams[t])}, ${values[t]} points${playing?' — make it this team’s turn':''}" ${playing?`aria-pressed="${r.turn===t}"`:''}><span class="paper-team-name fit-paper-text">${h(state.teams[t])}</span><strong class="paper-team-number fit-paper-text">${values[t]}</strong></button>${b('adjust-score','+ / − POINTS',`paper-adjust adjust-${t} host-only`,`data-team="${t}" aria-label="Adjust points for ${h(state.teams[t])}"`)}`).join('');
 }
-function homeScores(all){return `<div class="paper-team team-0"><span class="paper-team-name">FESTIVE<br>GAMES</span><strong class="paper-team-number">${all.length}</strong></div><div class="paper-team team-1"><span class="paper-team-name">READY TO<br>PLAY</span><strong class="paper-team-number">${all.reduce((n,p)=>n+p.rounds.length+p.fast.length,0)}</strong></div>`;}
+function homeScores(all){return `<div class="paper-team team-0"><span class="paper-team-name">FESTIVE<br>${all.length===1?'GAME':'GAMES'}</span><strong class="paper-team-number">${all.length}</strong></div><div class="paper-team team-1"><span class="paper-team-name">QUESTIONS</span><strong class="paper-team-number">${all.reduce((n,p)=>n+p.rounds.length+p.fast.length,0)}</strong></div>`;}
 function banner(text,sub=''){return `<section class="paper-question"><h1 class="fit-paper-text">${h(text)}</h1>${sub?`<p>${h(sub)}</p>`:''}</section>`;}
 const strikeSlots = n => `<aside class="paper-strikes five-strikes" aria-label="${n} of 5 shared misses"><strong class="misses-title">MISSES</strong><div class="five-slots">${[0,1,2,3,4].map(i=>`<span class="paper-strike ${i<n?'filled':''}" aria-hidden="true">${i<n?'×':`<small>${i+1}</small>`}</span>`).join('')}</div><span class="misses-count">${n} OF 5</span></aside>`;
 const board = (content,cls='',style='') => `<section class="paper-board ${cls}" ${style?`style="${style}"`:''}>${content}</section>`;
+function packCard(p,i) {
+ const fresh = i>=3 && i<6;
+ const slot = i<6 ? ` style="grid-area:${i%3+1} / ${i<3?1:2}"` : '';
+ const description = (p.description||p.subtitle||'').replace(/Fast Money(?: round)?/g,'final round');
+ return `<button class="paper-pack${fresh?' new-pack':''}" data-action="select-pack" data-id="${h(p.id)}"${slot}>
+   <span class="pack-number">${i+1}</span>
+   <span class="pack-meta">${fresh?'<b>New</b> ':''}${p.rounds.length} rounds + final</span>
+   <span class="pack-title fit-paper-text">${h(p.title)}</span>
+   <span class="pack-description">${h(description)}</span>
+ </button>`;
+}
 function home({state,packs:all}){
- return homeScores(all)+banner('Choose your Christmas game')+board(`<div class="paper-pack-list">${all.map(p=>`<button class="paper-pack" data-action="select-pack" data-id="${h(p.id)}"><span class="pack-title">${h(p.title)}</span><span class="pack-description">${h((p.description||p.subtitle||'').replace(/Fast Money(?: round)?/g,'final round'))}</span><small>${p.rounds.length} rounds + Final round</small></button>`).join('')}</div>${state?b('resume',state.screen==='results'?'View last game’s results':'Resume your game','paper-resume'):''}`,'home-board')+footer([{action:'rules',label:'HOW TO PLAY'},{action:'editor',label:'EDIT GAMES'},{action:state?'resume':'intro',label:state?(state.screen==='results'?'LAST RESULTS':'RESUME GAME'):'PLAY INTRO'},{action:'paper-menu',label:'TEACHER MENU'}]);
+ return homeScores(all)+banner('Choose your Christmas game')+board(`<div class="paper-pack-list">${all.map(packCard).join('')}</div>`,'home-board')+footer([{action:'rules',label:'HOW TO PLAY'},{action:'editor',label:'EDIT GAMES'},{action:state?'resume':'intro',label:state?(state.screen==='results'?'LAST RESULTS':'RESUME GAME'):'PLAY INTRO'},{action:'paper-menu',label:'TEACHER MENU'}]);
+}
+function sheetLink(pack) {
+ const i=BUILTIN_PACKS.findIndex(p=>p.id===pack.id && p.fast.length===pack.fast.length &&
+   p.fast.every((q,j)=>q.prompt===pack.fast[j].prompt));
+ if(i<0) return '';
+ return '<a class="print-team" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf#page='+(i+1)+'" target="_blank" rel="noopener">Print team sheets</a>';
 }
 function setup({state,selectedPack:p}){
  return homeScores([p])+banner('Meet the teams')+board(`<form id="setup-form" class="paper-setup classroom-setup"><h2>${h(p.title)}</h2><div class="team-fields"><label class="field">Team one<input name="team0" maxlength="28" value="${h(state?.teams[0]||'The Reindeer')}" required autocomplete="off"></label><label class="field">Team two<input name="team1" maxlength="28" value="${h(state?.teams[1]||'The Elves')}" required autocomplete="off"></label></div><div class="team-fields setup-options"><label class="field">Who starts round one?<select name="startingTeam"><option value="0">Team one</option><option value="1">Team two</option></select></label><label class="field">Final-round writing time<select name="duration">${[30,45,60,90,120].map(n=>`<option value="${n}" ${n===90?'selected':''}>${n} seconds${n===90?' · recommended':''}</option>`).join('')}</select></label></div><div class="preflight">
@@ -75,7 +93,7 @@ function fast({state,history,audience,prefs={}}){
     <input type="range" min="0" max="100" step="5" value="${Math.round((prefs.musicVolume??.4)*100)}" aria-label="Writing music volume" id="writing-volume">
     <small data-music-caption>${prefs.muted||prefs.volume===0?'Game sound muted':!on||prefs.musicVolume===0?'Music off':'Snow on the Keys'}</small>
    </div>
-   ${ready?'<a class="print-team" href="./assets/Christmas-Feud-Final-Answer-Sheets.pdf" target="_blank" rel="noopener">Print team sheets</a>':''}
+   ${ready?sheetLink(state.pack):''}
   </aside>`;
  return scores(state)+banner(heading)+board(`<div class="paper-fast-questions" style="--lines:${state.pack.fast.length}">${questions}</div>`,'fast-board')+
   `<div class="paper-timer"><strong data-clock>${Math.ceil(remainingTime(state)/1000)}</strong><span>SECONDS</span></div>

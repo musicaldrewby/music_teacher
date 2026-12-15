@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setImmediate} from 'node:timers/promises';
-import {ORIGINAL_PACKS} from '../dist/data.js';
+import {BUILTIN_PACKS} from '../dist/games.js';
 import {createGame,transition,remainingTime,audienceState,restoreGame} from '../dist/engine.js';
 import {paperScene} from '../dist/paper-view.js';
 import {writingPlan,createWritingMusic} from '../dist/writing-music.js';
@@ -9,8 +9,8 @@ import {writingPlan,createWritingMusic} from '../dist/writing-music.js';
 const scene=(s,audience)=>paperScene({view:'game',state:audience?audienceState(s):s,audience,history:[],prefs:{writingMusic:true,musicVolume:.4}});
 const step=(s,type,now,index)=>transition(s,{type,now,index});
 
-test('all three games can be read aloud and highlighted before spending any writing time',()=>{
- for(const p of ORIGINAL_PACKS){
+test('all six games can be read aloud and highlighted before spending any writing time',()=>{
+ for(const p of BUILTIN_PACKS){
   let s=step(createGame(p),'GO_FAST',0);
   assert.equal(s.fast.status,'ready');
   assert.match(scene(s,false),/START TIMER/);
@@ -71,7 +71,7 @@ function rig(){
 }
 test('preparing is silent, pause and mute stop playback, resume and volume changes keep phase',async()=>{
  const r=rig();
- let s=step(createGame(ORIGINAL_PACKS[0]),'GO_FAST',0);
+ let s=step(createGame(BUILTIN_PACKS[0]),'GO_FAST',0);
  const sync=(volume=.22)=>r.music.sync(r.ctx,s.screen==='fast'?s.fast:null,volume);
  r.music.prepare(r.ctx);sync();await r.loaded();
  r.at(60000);assert.equal(r.nodes.length,0);

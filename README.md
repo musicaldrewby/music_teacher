@@ -60,12 +60,14 @@ The front row and Games category feature a dedicated forest-green and brass cabi
 
 ## Christmas Feud mirror
 
-[Play Christmas Feud on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/) · [Print all three answer keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf) · [Print final-round team sheets](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-Final-Answer-Sheets.pdf)
+[Play Christmas Feud on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/) · [Print all six answer keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-All-Answer-Keys.pdf) · [Print final-round team sheets](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Christmas-Feud-Final-Answer-Sheets.pdf)
 
-All three original games use the animated paper-cut holiday theater. Open **Teacher panel + audience window** on an extended display to score from a private key. The projected board shows envelopes, a turn banner and the current round. Correct guesses earn the printed points and another guess. A miss switches teams, and five shared misses reveal the rest without scoring. The optional 10-second ornament chimes without adding a miss.
+The three original games now share the paper-cut holiday theater with **Snow Day Feud**, **Christmas Kitchen** and **North Pole Party**. Each of the six games has three rounds and a five-question written final. Games 4–6 adapt published polls and split 100 game points per question, keeping ties equal. The keys include the source percentages and links. For only the new games, print key pages 7–12 and team sheets 4–6.
+
+Open **Teacher panel + audience window** on an extended display to score from a private key. The projected board shows envelopes, a turn banner and the current round. Correct guesses earn the printed points and another guess. A miss switches teams, and five shared misses reveal the rest without scoring. The optional 10-second ornament chimes without adding a miss.
 
 Read all five questions aloud before starting the final-round timer. Tap any question to highlight it on both screens. **Start Timer** begins the 90-second writing period and plays [Snow on the Keys](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Snow-on-the-Keys.mp3), a jazz arrangement of two traditional Christmas melodies. Pause, resume and reset move the music with the timer. The teacher window has a separate music switch and volume slider. [Print the lead sheet](https://musicaldrewby.github.io/music_teacher/apps/christmas-feud/assets/Snow-on-the-Keys.pdf).
 
 Score both sheets privately, then reveal one pair of answers at a time with a drumroll. Both teams can earn the same answer. The game includes a trophy ceremony, orchestral cues, a test buzzer, Undo, manual point adjustments, printable teacher keys and team sheets.
 
-Runtime files in `apps/christmas-feud/` mirror the Sites source commit `571645bd73f4e558225116216da9272d3544e6d7` byte for byte. Companion source is in `source/christmas-feud/`. Browser-saved game progress is separate for the two website addresses.
+Runtime files in `apps/christmas-feud/` mirror the Sites source commit `77e36664a78fd60ad7491238985822701f71c976` byte for byte. Companion source is in `source/christmas-feud/`. Browser-saved game progress is separate for the two website addresses.

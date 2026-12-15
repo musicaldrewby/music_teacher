@@ -1,111 +1,188 @@
+"""Generate the two print packs directly from the same questions the site plays."""
 import json
 import subprocess
 from pathlib import Path
+from xml.sax.saxutils import escape
+
+from pypdf import PdfReader
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph
-from reportlab.lib.enums import TA_LEFT
-from xml.sax.saxutils import escape
-from pypdf import PdfReader
-root=Path(__file__).resolve().parents[1]
-games=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {ORIGINAL_PACKS} from './dist/data.js';console.log(JSON.stringify(ORIGINAL_PACKS));"],cwd=root,text=True))
-output=root/'dist/assets/Christmas-Feud-All-Answer-Keys.pdf'
-W,H=612,792
-c=canvas.Canvas(str(output),pagesize=(W,H))
-c.setTitle('Christmas Feud - Complete Answer Keys for All Three Games')
-c.setAuthor('Drew Wichman')
-page=0
-normal=ParagraphStyle('body',fontName='Helvetica',fontSize=11,leading=14,textColor=colors.HexColor('#161616'))
-question=ParagraphStyle('question',fontName='Helvetica-Bold',fontSize=12,leading=15,textColor=colors.black)
-fastq=ParagraphStyle('fastq',parent=question,fontSize=10.5,leading=13.5)
-fastans=ParagraphStyle('fastans',parent=normal,fontSize=10,leading=13)
-notes=ParagraphStyle('notes',parent=normal,fontSize=9,leading=12,textColor=colors.HexColor('#555555'))
-def safe(t):return escape(t.replace('–','-').replace('—','-').replace('\u2011','-'))
-def para(t,x,y,width,style):
- p=Paragraph(safe(t),style);_,hh=p.wrap(width,1000);p.drawOn(c,x,y-hh);return y-hh
 
-def header(title,section):
- global page
- page+=1;c.setFillColor(colors.black);c.setFont('Helvetica-Bold',22);c.drawString(42,748,title)
- c.setFont('Helvetica',11);c.setFillColor(colors.HexColor('#444444'));c.drawString(42,728,section)
- c.setStrokeColor(colors.HexColor('#9b9b9b'));c.setLineWidth(.6);c.line(42,714,570,714)
- c.setFont('Helvetica',8);c.setFillColor(colors.HexColor('#555555'))
- c.drawString(42,31,'Original question sets © 2013 Not Just for Elementary. Original point values preserved.')
- c.drawRightString(570,31,f'{page} / 6')
+root = Path(__file__).resolve().parents[1]
+games, polls = json.loads(subprocess.check_output([
+    'node', '--input-type=module', '-e',
+    "import {BUILTIN_PACKS,POLLS} from './dist/games.js'; console.log(JSON.stringify([BUILTIN_PACKS,POLLS]))"
+], cwd=root, text=True))
+output = root/'dist/assets/Christmas-Feud-All-Answer-Keys.pdf'
+sheets = root/'dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf'
+W, H = 612, 792
+ink, green, red, gray, rule = map(colors.HexColor, ['#171b1a','#184435','#802627','#454d4a','#bcc9c3'])
+credit = 'Original questions © 2013 Not Just for Elementary. Original scores preserved.'
 
-def block(q,label,x,y,width,compact=False):
- style=fastq if compact else question;ansstyle=fastans if compact else normal
- c.setFont('Helvetica-Bold',9);c.setFillColor(colors.HexColor('#555555'));c.drawString(x,y,label.upper());y-=12
- y=para(q['prompt'],x,y,width,style)-9
- c.setFont('Helvetica-Bold',8.5);c.setFillColor(colors.HexColor('#666666'));c.drawRightString(x+width,y,'POINTS');y-=6
- c.setStrokeColor(colors.HexColor('#d0d0d0'));c.setLineWidth(.35);c.line(x,y,x+width,y);y-=6
- for i,a in enumerate(q['answers']):
-  text=a.get('aliases') or a['text']
-  p=Paragraph(safe(text),ansstyle);_,hh=p.wrap(width-57,1000)
-  hh=max(hh,14 if compact else 16)
-  c.setFillColor(colors.HexColor('#737373'));c.setFont('Helvetica',8.5);c.drawString(x+2,y-11,str(i+1)+'.')
-  p.drawOn(c,x+21,y-hh)
-  c.setFillColor(colors.black);c.setFont('Helvetica-Bold',10 if compact else 11);c.drawRightString(x+width-3,y-11,str(a['points']))
-  y-=hh+(3 if compact else 4)
- return y-18
 
-for game in games:
- header(game['title'],'Teacher answer key - Main rounds')
- y=692
- for i,q in enumerate(game['rounds']):y=block(q,f'Round {i+1}',42,y,528)
- assert y>60,(game['title'],y)
- para('Correct: give the current team the answer points and another guess. Wrong: add one shared miss and switch teams. After five misses, reveal the remaining answers without scoring them.',42,80,528,notes)
- c.showPage()
- header(game['title'],'Teacher answer key - Final round')
- para('Both teams get 90 seconds and write one answer per question. Match each response to its points; no match earns 0. Both teams can score the same answer. Accept equivalent wording.',42,695,528,notes)
- y0=659
- left=y0
- for i in range(3):left=block(game['fast'][i],f'Question {i+1}',42,left,250,True)
- right=y0
- for i in range(3,5):right=block(game['fast'][i],f'Question {i+1}',320,right,250,True)
- assert min(left,right)>54,(game['title'],left,right)
- c.showPage()
+def document(path, title):
+    pdf = canvas.Canvas(str(path), pagesize=(W,H), invariant=1)
+    pdf.setTitle('Christmas Feud | '+title)
+    pdf.setAuthor('Drew Wichman')
+    return pdf
+
+
+def label(s, x, y, size=9, color=ink, bold=False, right=False):
+    c.setFillColor(color)
+    c.setFont('Helvetica-Bold' if bold else 'Helvetica', size)
+    (c.drawRightString if right else c.drawString)(x, y, s)
+
+
+def line(x, y, end, color=rule, weight=.5):
+    c.setStrokeColor(color)
+    c.setLineWidth(weight)
+    c.line(x, y, end, y)
+
+
+def para(s, x, y, width, size, lead, bold=False, color=ink):
+    style = ParagraphStyle('text', fontName='Helvetica-Bold' if bold else 'Helvetica',
+                           fontSize=size, leading=lead, textColor=color)
+    p = Paragraph(escape(s.replace('\u2011','-')),style)
+    _, h = p.wrap(width, 1000)
+    p.drawOn(c, x, y-h)
+    return y-h
+
+
+def source(q, x, y, width):
+    ref = polls[q['poll']]
+    note = ref['name']+'  /  '+q['measure']
+    size = min(8.5, width/c.stringWidth(note,'Helvetica',1))
+    assert size >= 7, (note, size)
+    label(note,x,y,size,green)
+    end = x+c.stringWidth(note,'Helvetica',size)
+    line(x,y-1.6,end,green,.3)
+    c.linkURL(ref['url'],(x,y-3,end,y+9),relative=0,thickness=0)
+
+
+def answer_label(a):
+    if 'percent' in a:
+        return a['text'] + (' / '+a['aliases'] if a.get('aliases') else '')
+    return a.get('aliases') or a['text']
+
+
+def block(q, heading, x, y, width, compact=False):
+    survey = 'poll' in q
+    edge = x+width
+    label(heading,x,y,9,red,True)
+    if survey:
+        label('POLL',edge-43,y,8,gray,True,True)
+    label('PTS',edge,y,8,green,True,True)
+    y = para(q['prompt'],x,y-6,width,10.8 if compact else 12.3,13 if compact else 15,True)
+    y -= 5
+    line(x,y,edge)
+    for pos, a in enumerate(q['answers'],1):
+        size = 10 if compact else 11.2
+        lead = 12 if compact else 14
+        label(str(pos)+'.',x+1,y-12,8,gray)
+        bottom = para(answer_label(a),x+17,y-3,width-(98 if survey else 50),size,lead)
+        if survey:
+            label(f"{a['percent']:g}%",edge-43,y-12,9,gray,False,True)
+        label(str(a['points']),edge,y-12,size,green,True,True)
+        y = bottom-(2 if compact else 3)
+    if survey:
+        source(q,x,y-11,width)
+        y -= 14
+    return y-(20 if compact else 24)
+
+
+c = document(output, 'Teacher keys for all six games')
+for number, game in enumerate(games,1):
+    survey = 'poll' in game['rounds'][0]
+    for final in (False,True):
+        page = 2*number-1+int(final)
+        section = 'Written final' if final else 'Main rounds'
+        c.bookmarkPage(f'game{page}')
+        c.addOutlineEntry(f"{number}. {game['title']} · {section}",f'game{page}')
+        label(f'CHRISTMAS FEUD    /    TEACHER KEY    /    GAME {number}',38,754,9,green,True)
+        label(section.upper(),574,754,9,red,True,True)
+        label(game['title'],38,725,23,ink,True)
+        line(38,714,574,green,1.1)
+        tip = ('Read the five questions aloud before starting the 90 seconds. Each team writes one answer per question. Accept equivalent wording. Both teams can score the same answer. Give 0 for no match.' if final else
+               'A correct guess earns the points and another turn. On a miss, press X and switch teams. The fifth shared miss opens all remaining answers without awarding points.')
+        para(tip,38,704,536,9.8,12,False,gray)
+        if final:
+            bottoms = []
+            for col, numbers in enumerate(((0,1,2),(3,4))):
+                y = 658
+                for i in numbers:
+                    y = block(game['fast'][i],f'QUESTION {i+1}',38+col*280,y,256,True)
+                bottoms.append(y+20)
+        else:
+            y = 658
+            for i,q in enumerate(game['rounds']):
+                y = block(q,f'ROUND {i+1}',38,y,536)
+            bottoms = [y+24]
+        assert min(bottoms)>=(82 if survey else 53), (game['title'],section,bottoms)
+        if survey:
+            line(38,73,574)
+            para('Poll shows published U.S. results for selected answers. These classroom prompts adapt the polls. Some allowed several choices. Each question divides 100 game points in proportion to the results, rounded to preserve ranks and ties. Select an underlined source to open it.',38,67,536,8.65,10.2,False,gray)
+        else:
+            label(credit,38,31,8,gray)
+        label(f'{page} / {2*len(games)}',574,26,8,gray,False,True)
+        c.showPage()
 c.save()
-r=PdfReader(str(output));assert len(r.pages)==6
-def normalized(value):return ' '.join(value.split())
-for index,game in enumerate(games):
- for section,offset in [('rounds',0),('fast',1)]:
-  text=normalized(r.pages[index*2+offset].extract_text())
-  assert game['title'] in text
-  for q in game[section]:
-   assert normalized(q['prompt']) in text,q['prompt']
-   for a in q['answers']:
-    assert normalized(a.get('aliases') or a['text']) in text,a['text']
-    assert str(a['points']) in text
-print(output)
-print('Verified 6 pages, 24 questions,',sum(len(q['answers']) for g in games for q in g['rounds']+g['fast']),'answer entries.')
 
-# Two team slips per page: print the selected game, then cut across the center.
-sheets=root/'dist/assets/Christmas-Feud-Final-Answer-Sheets.pdf'
-c=canvas.Canvas(str(sheets),pagesize=(W,H))
-c.setTitle('Christmas Feud - Final-Round Team Answer Sheets - All Three Games')
-c.setAuthor('Drew Wichman')
-sheetq=ParagraphStyle('sheetq',parent=normal,fontSize=10.5,leading=12.5)
-for game in games:
- for top in (766,370):
-  c.setFillColor(colors.black);c.setFont('Helvetica-Bold',17);c.drawString(36,top,game['title'])
-  c.setFont('Helvetica-Bold',10);c.drawRightString(576,top,'FINAL ROUND')
-  c.setFont('Helvetica',10);c.drawString(36,top-23,'Team:');c.setStrokeColor(colors.black);c.setLineWidth(.5);c.line(67,top-25,400,top-25)
-  para('90 seconds. Discuss quietly. One writer. One answer per question.',36,top-36,540,notes)
-  y=top-59
-  for i,q in enumerate(game['fast']):
-   bottom=para(f'{i+1}. {q["prompt"]}',36,y,540,sheetq)
-   c.setStrokeColor(colors.HexColor('#777777'));c.line(52,bottom-18,576,bottom-18)
-   y=bottom-33
-  assert y>top-350,(game['title'],y,top)
- c.setDash(3,3);c.setStrokeColor(colors.HexColor('#777777'));c.line(24,396,588,396);c.setDash()
- c.setFont('Helvetica',7);c.setFillColor(colors.HexColor('#666666'));c.drawString(36,12,'Original question sets © 2013 Not Just for Elementary. Print one page per game; cut into two team sheets.')
- c.showPage()
+c = document(sheets, 'Final round · Team answer sheets')
+for number, game in enumerate(games,1):
+    c.bookmarkPage(f'sheet{number}')
+    c.addOutlineEntry(f"{number}. {game['title']}",f'sheet{number}')
+    for top in (757,361):
+        label(game['title'],36,top,18,green,True)
+        label(f'GAME {number}    /    FINAL ROUND',576,top+1,9,red,True,True)
+        label('Team',36,top-24,10,ink,True)
+        line(68,top-26,396,ink)
+        label('Wait for the timer. Then choose one writer and write one answer per question.',36,top-44,10,gray)
+        y = top-61
+        for i,q in enumerate(game['fast'],1):
+            label(str(i)+'.',36,y-10,10.5,green,True)
+            bottom = para(q['prompt'],54,y,522,11,13)
+            line(54,bottom-26,576,gray)
+            y = bottom-41
+        assert y+15>top-343,(game['title'],y,top)
+    c.setDash(3,3)
+    line(24,396,588,gray)
+    c.setDash()
+    if 'poll' not in game['rounds'][0]:
+        label('Original questions © 2013 Not Just for Elementary.',36,14,7,gray)
+    c.showPage()
 c.save()
-sheet_reader=PdfReader(str(sheets));assert len(sheet_reader.pages)==3
-for index,game in enumerate(games):
- text=normalized(sheet_reader.pages[index].extract_text())
- for q in game['fast']:assert text.count(normalized(q['prompt']))==2,q['prompt']
-print(sheets)
-print('Verified 3 pages with two identical five-question team sheets on each page.')
+
+
+def norm(s):
+    return ' '.join(s.split())
+
+
+keys = PdfReader(str(output))
+slips = PdfReader(str(sheets))
+assert len(keys.pages)==2*len(games) and len(slips.pages)==len(games)
+questions = answers = links = 0
+for index, game in enumerate(games):
+    team_text = norm(slips.pages[index].extract_text())
+    assert team_text.count(game['title'])==2
+    for offset,section in enumerate(('rounds','fast')):
+        page = keys.pages[index*2+offset]
+        text = norm(page.extract_text())
+        assert game['title'] in text
+        urls = [a.get_object()['/A']['/URI'] for a in page.get('/Annots',[])]
+        assert urls == [polls[q['poll']]['url'] for q in game[section] if 'poll' in q]
+        links += len(urls)
+        for q in game[section]:
+            questions += 1
+            assert norm(q['prompt']) in text,q['prompt']
+            if offset:
+                assert team_text.count(norm(q['prompt']))==2,q['prompt']
+            for a in q['answers']:
+                answers += 1
+                assert norm(answer_label(a)) in text,answer_label(a)
+                assert str(a['points']) in text
+                if 'percent' in a:
+                    assert f"{a['percent']:g}%" in text
+print(f'Verified {len(keys.pages)} key pages, {questions} questions, {answers} answers and {links} linked survey notes.')
+print(f'Verified two five-question team slips on each of {len(slips.pages)} student pages.')
