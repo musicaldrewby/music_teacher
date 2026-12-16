@@ -2,10 +2,11 @@
 
 [Open the arcade](https://musicaldrewby.github.io/music_teacher/) · [Simple app directory](https://musicaldrewby.github.io/music_teacher/directory.html)
 
-Created by Drew Wichman. This repository contains an arcade linking to 22 apps, with 21 bundled app copies, including the October 25 collection and Resonant Valley, including their HTML, JavaScript, styles, images, instrument samples, soundfonts, music, and bundled libraries.
+Created by Drew Wichman. The arcade lists 23 apps. The repository includes copies of 22 of them, along with their code, artwork, music and other assets.
 
 | App | Website | Folder under `apps/` |
 | --- | --- | --- |
+| Guess the Build! • Holiday Edition | [Play on GitHub Pages](https://musicaldrewby.github.io/music_teacher/apps/guess-the-build/) · [Original Site](https://brick-mystery-holiday.musicaldrewby.chatgpt.site/) | `guess-the-build` |
 | The Grand Musical Parade | [Open public game](https://grand-musical-parade.musicaldrewby.chatgpt.site/) | Hosted on Sites |
 | Mallet & Measure — Free Classroom Edition | [Open app](https://mallet-measure-free.musicaldrewby.chatgpt.site) | `mallet-measure-free` |
 | Mr. Drew’s Autoharp | [Open app](https://mr-drews-autoharp.musicaldrewby.chatgpt.site) | `mr-drews-autoharp` |
@@ -31,11 +32,11 @@ Created by Drew Wichman. This repository contains an arcade linking to 22 apps, 
 
 ## Hosting
 
-The arcade and simple directory open each live game or app. Resonant Valley also has a direct GitHub edition link in its cabinet details and directory entry. Publish app updates through Sites to make them available at those same links. The GitHub copies under `apps/` are retained separately and do not automatically synchronize with Sites.
+The arcade and simple directory open each live game or app. Resonant Valley also has a direct GitHub edition link in its cabinet details and directory entry. The Guess the Build! cabinet opens the GitHub Pages copy. For apps that link to Sites, publish updates there to keep those links current. The GitHub copies under `apps/` are retained separately and do not automatically synchronize with Sites.
 
 The existing `main` branch and GitHub Pages publishing location are retained. The arcade is at the repository root; each app has its own folder under `apps/`. `.nojekyll` makes these static files publish unchanged. No ChatGPT sign-in is needed for the public apps.
 
-Twenty apps run entirely as static websites. **Music Lab VR’s shared Listening Room still uses its existing server and database** at `drews-music-lab-vr.musicaldrewby.chatgpt.site`. Its complete browser and server code are included here; GitHub Pages cannot run that database server. Private song saving and file export/import stay on the visitor’s device. Owner moderation continues through the original Music Lab website. The server accepts the GitHub website as a client, with the original validation, rate limits, publisher deletion tokens, and owner access restrictions.
+Most apps run entirely as static websites. **Music Lab VR’s shared Listening Room still uses its existing server and database** at `drews-music-lab-vr.musicaldrewby.chatgpt.site`. Its complete browser and server code are included here; GitHub Pages cannot run that database server. Private song saving and file export/import stay on the visitor’s device. Owner moderation continues through the original Music Lab website. The server accepts the GitHub website as a client, with the original validation, rate limits, publisher deletion tokens, and owner access restrictions.
 
 ## Existing saved work
 
@@ -53,6 +54,14 @@ Fonts and browser libraries formerly loaded from CDNs are bundled locally. Their
 
 The previous homepage is preserved in branch `backup/arcade-before-app-migration-2026-10-25`.
 
+
+## Guess the Build! • Holiday Edition
+
+[Play Guess the Build!](https://musicaldrewby.github.io/music_teacher/apps/guess-the-build/) from the first cabinet in All Apps or Games. A red brick sits between the joystick and buttons. The cabinet pairs a brick Christmas tree with a blue dreidel. Its screen shows the game’s snowman against the winter village.
+
+Students call out guesses as ten 3D models take shape. Press **Finish build** for a quick reveal. Each model leads to a sing-along with timed lyrics or a listening selection with a short introduction that stays open while the music plays.
+
+The files in `apps/guess-the-build/` match the published project at commit `54a9235b421ceb5d556248a96ea7cc6f739e0fb1`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
 
 ## Grand Musical Parade cabinet
 

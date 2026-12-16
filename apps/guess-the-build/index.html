@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091944">
+<title>Guess the Build! • Holiday Edition</title>
+<link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="sets/village.webp" as="image">
+<link rel="stylesheet" href="style.css?v=11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='37' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='3' y='21' width='58' height='36' rx='6' fill='%23e72131'/%3E%3C/svg%3E">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.2 5.8 8.5H2.6v7h3.2L11 20z" fill="currentColor"/><path d="M15.4 8a5.5 5.5 0 0 1 0 8M18.3 4.5a10 10 0 0 1 0 15"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.2 5.8 8.5H2.6v7h3.2L11 20z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2h4l.8 2.4 1.8.8 2.3-.9 2.8 3-1.1 2.3.6 1.4 1.3.6v2.7l-2.2 1-.7 1.5.8 2-2.6 2.3-2.4-1-1.5.5-.6 1.6H10l-.7-2.1-1.8-.7-2.1.8L3 17.6l.9-2.1-.7-1.8-1.7-.6V10l2-.8.7-1.7-.8-2 2.8-2.3 2 .9 1.2-.5z" transform="rotate(7 12 12)"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" stroke-width="2.7"/></symbol>
+<symbol id="i-small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5" stroke-width="2.7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M4 4Q4 .8 7 2.4l14 8q2.6 1.6 0 3.2l-14 8Q4 23.2 4 20Z"/></symbol>
+<symbol id="i-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10.75 11h1.4v5.5M10.75 16.5h2.8"/><circle fill="currentColor" stroke="none" cx="12" cy="7.65" r="1.4"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/><rect x="14.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/></symbol>
+<symbol id="i-fast" viewBox="0 0 24 24"><path d="M2.1 5 12 12 2.1 19Zm10.5 0 9.7 7-9.7 7Z" fill="currentColor"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M3.5 4.5v6h6M4 10a8.5 8.5 0 1 1 1 6" stroke-width="2.6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-2-1v10c0 .7-.6 1.3-1.3 1.3H15v-7H9v7H5.3C4.6 21.3 4 20.7 4 20V10"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke-width="3"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4v16l11-8Z" fill="currentColor"/><path d="M19 4v16" stroke-width="3.3"/></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><path d="M10 8c5.2-.6 12 1.1 12 4.7 0 3.1-5.3 5.3-10.5 5.3S2 16 2 13q0-2.3 3-3.5M7 5 4 9.6l5 2"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.4V5.5L21 3v12.2M9 9l12-2.5"/><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.7" fill="currentColor"/><ellipse cx="17.9" cy="15.3" rx="3.1" ry="2.7" fill="currentColor"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 3 2 4v15c3-1 7 0 10 2 3-2 7-3 10-2V4c-3-1-7 0-10 2v15"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12l-3-3m3 3-3 3M20 13v2a4 4 0 0 1-4 4H4l3 3m-3-3 3-3"/></symbol>
+</defs></svg>
+<main id="app" data-mode="home">
+<div class="land"><div id="scene" class="set"></div><div id="nextSet" class="set"></div></div>
+<canvas id="flakes" aria-hidden="true"></canvas>
+<canvas id="stage" aria-label="3D mystery model. Drag to rotate." role="img"></canvas>
+<canvas id="burst" aria-hidden="true"></canvas>
+<header>
+ <button class="circle bookButton" id="openBook" aria-label="Songbook" title="Songbook"><svg><use href="#i-book"/></svg><span>Songbook</span></button>
+ <div id="gameInfo" hidden>
+  <button class="circle" id="back" title="Return to title" aria-label="Return to title"><svg><use href="#i-home"/></svg></button>
+  <div class="counter"><span id="round">Build 1 of 10</span><div id="steps" aria-hidden="true"></div></div>
+ </div>
+ <div class="tools">
+  <button class="circle" id="sound" aria-label="Mute sounds" title="Mute sounds"><svg><use href="#i-volume"/></svg></button>
+  <button class="circle" id="settings" aria-label="Game settings" title="Game settings"><svg><use href="#i-gear"/></svg></button>
+  <button class="circle" id="exitSong" aria-label="Close song" title="Close song" hidden><svg><use href="#i-close"/></svg></button>
+  <button class="circle" id="full" aria-label="Enter full screen" title="Full screen"><svg><use href="#i-full"/></svg></button>
+ </div>
+</header>
+<div id="cover">
+ <h1 id="logo" aria-label="Guess the Build!"><svg aria-hidden="true" viewBox="0 0 860 161" class="titleArt">
+  <defs>
+   <path id="arc" d="M 0 140 Q 430 57 860 140"/>
+   <linearGradient id="titleWhite" x2="0%" y2="100%"><stop offset="35%" stop-color="#fffef5"/><stop offset="98%" stop-color="#c7eaff"/></linearGradient>
+   <linearGradient id="titleGold" x2="0%" y2="100%"><stop offset="38%" stop-color="#fff467"/><stop offset="100%" stop-color="#ffb710"/></linearGradient>
+  </defs>
+  <g id="titleLayers"></g>
+ </svg></h1>
+ <div class="ribbon"><svg viewBox="0 0 428 70" aria-hidden="true"><path fill="#ac1127" d="M1 12 66 8v56L0 69l17-30ZM427 12l-65-4v56l66 5-17-30Z"/><path fill="#770820" d="m42 51 24 13V41H42zm344 0-24 13V41h24z"/><rect x="41" y="1" width="346" height="55" rx="7" fill="#a41225"/><rect x="41" y="0" width="346" height="51" rx="7" fill="#ec2436"/><path d="M47 3h334" stroke="#ff6d65" stroke-width="2"/></svg><span>HOLIDAY EDITION</span></div>
+</div>
+<section id="prompt" hidden>
+ <h2 id="question" role="status" aria-live="polite">What is it?</h2>
+ <div id="buildBar" role="progressbar" aria-label="Bricks placed" aria-valuemin="0" aria-valuemax="100"><b id="built"></b></div>
+</section>
+<div id="intro" class="foot">
+ <button id="start" class="chunk gold"><svg><use href="#i-play"/></svg>Start game</button>
+</div>
+<div id="controls" class="foot" hidden>
+ <div class="row">
+  <button id="restart" class="chunk cool compact" title="Restart this build" aria-label="Restart this build"><svg><use href="#i-replay"/></svg></button>
+  <button id="pause" class="chunk cool"><svg><use href="#i-pause"/></svg><span>Pause</span></button>
+  <button id="finish" class="chunk gold"><svg><use href="#i-fast"/></svg><span>Finish build</span></button>
+  <button id="sing" class="chunk gold" hidden><svg><use href="#i-music"/></svg><span>Sing along</span></button>
+  <button id="next" class="chunk cool" hidden><svg><use href="#i-next"/></svg><span>Next build</span></button>
+ </div>
+ <button id="songHint" title="Choose a different song" hidden><svg><use href="#i-book"/></svg><span></span></button>
+ <div id="hint"><svg><use href="#i-spin"/></svg>Drag to rotate</div>
+</div>
+<section id="singalong" hidden aria-label="Sing along">
+ <div class="songTop"><h2 id="songTitle"></h2><div id="songTune"></div>
+  <div id="movements" role="group" aria-label="Choose a movement" hidden></div>
+ </div>
+ <div id="lyricStage">
+  <div id="wordsNow" class="lyric"></div>
+  <div id="wordsNext" class="lyric"></div>
+ </div>
+ <div id="leadIn" hidden></div>
+ <div id="playerNotice" role="status" hidden></div>
+ <div id="transport">
+  <div class="timeline"><span id="elapsed">0:00</span><input type="range" id="seek" min="0" step="0.01" max="45" value="0" aria-label="Song position"><span id="length"></span></div>
+  <div class="musicButtons">
+   <button id="rewind" class="circle" title="Restart song" aria-label="Restart song"><svg><use href="#i-replay"/></svg></button>
+   <button id="playSong" class="chunk gold"><svg><use href="#i-pause"/></svg><span>Pause</span></button>
+   <button id="speed" class="circle" title="Change singing speed" aria-label="Change singing speed">1×</button>
+   <button id="aboutPiece" hidden class="circle" title="About the music" aria-label="About the music" aria-haspopup="dialog" aria-controls="guide"><svg aria-hidden="true"><use href="#i-about"/></svg><span>About the music</span></button>
+   <button id="repeatSong" class="circle" title="Repeat song" aria-label="Repeat song" aria-pressed="false"><svg><use href="#i-repeat"/></svg></button>
+   <button id="singNext" class="chunk cool"><svg><use href="#i-next"/></svg><span>Next build</span></button>
+  </div>
+ </div>
+ <audio id="track" preload="none" playsinline></audio>
+</section>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle" aria-describedby="guideStory">
+ <div class="guidePage">
+  <div class="guideCover">
+   <div id="guideArt" aria-hidden="true"></div>
+   <div class="guideCredit"><span>Performed by</span><strong id="guidePlayers"></strong></div>
+  </div>
+  <div class="guideBody">
+   <form method="dialog"><button class="x" aria-label="Close introduction" title="Close introduction"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form>
+   <h2 id="guideTitle"></h2>
+   <div id="guideComposer"></div>
+   <p id="guideStory"></p>
+   <div class="guidePlay">
+    <button class="chunk gold" autofocus id="guideStart"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Play music</span></button>
+    <span><time id="guideElapsed">0:00</time> / <time id="guideTime"></time></span>
+   </div>
+   <div id="guideNotice" role="status" hidden></div>
+  </div>
+ </div>
+</dialog>
+<dialog id="songbook" aria-labelledby="bookTitle">
+ <form method="dialog"><button class="x" aria-label="Close songbook"><svg><use href="#i-close"/></svg></button></form>
+ <h2 id="bookTitle">Songbook</h2>
+ <div class="libraryGrid">
+  <section><h3>Sing along</h3><div id="standards" class="trackList"></div></section>
+  <section><h3>Listen</h3>
+  <div id="listeningList" class="trackList"></div>
+  <details id="recordingCredit">
+   <summary>Recording credits</summary>
+   <p>Pyotr Ilyich Tchaikovsky, <em>The Nutcracker Suite</em>, Op. 71a. March, Dance of the Sugar Plum Fairy and Russian Dance (Trepak). Performed by the Eastern Wind Symphony. Arranged and conducted by Clark McAlister, in part after John MacKenzie-Rogan. Edited by Alfred Reed. Serenissima Music, 2002–04.</p>
+   <p>These three movements were extracted from <a href="https://imslp.org/wiki/The_Nutcracker_(suite),_Op.71a_(Tchaikovsky,_Pyotr)#IMSLP941628" target="_blank" rel="noopener noreferrer">IMSLP recording 941628</a> and adjusted for volume. The recordings and these edits are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+   <p><em>Ma’oz Tzur</em> (Rock of Ages) is a traditional Hanukkah melody. Leslie Joseph Deutsch arranged it for two trumpets, horn, trombone and tuba. The Caltech Brass Quintet recorded it in 1979. We reduced hum, trimmed silence and adjusted the volume of the <a href="https://imslp.org/wiki/Maoz_Tzur_(Deutsch,_Leslie_Joseph)#IMSLP1003153" target="_blank" rel="noopener noreferrer">original recording</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>).</p>
+   <p><em>Sleigh Ride</em> by Leroy Anderson. Performed by Marine Band San Diego. Audio from a <a href="https://www.dvidshub.net/video/774678/sleigh-ride" target="_blank" rel="noopener noreferrer">video by Lance Cpl. Anthony Pio, Marine Corps Recruit Depot, San Diego, via DVIDS</a>. Opening and closing silence trimmed.</p>
+   <p>The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</p>
+   <p>The game opens with <a href="https://freesound.org/people/rioforce/sounds/233662/" target="_blank" rel="noopener noreferrer">bricks pouring onto a table, recorded by rioforce</a> (CC0). The final brick is followed by <a href="https://freesound.org/people/Wastefield/sounds/691320/" target="_blank" rel="noopener noreferrer">jingle bells recorded by Wastefield</a> (CC0). Both recordings were trimmed and adjusted for volume.</p>
+  </details>
+  <fieldset class="bandChoice"><legend>Sing-along accompaniment</legend>
+   <div class="choices"><button id="ensemble">Full ensemble</button><button id="classic">Piano &amp; marimba</button></div>
+  </fieldset>
+  <p id="mixNote">Select a song to start its musical introduction.</p>
+  </section>
+ </div>
+</dialog>
+<dialog id="options" aria-labelledby="dialogTitle">
+ <form method="dialog"><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></form>
+ <h2 id="dialogTitle">Game settings</h2>
+ <fieldset><legend>Build speed</legend>
+ <div class="choices" id="speeds">
+  <button data-pace="70">Slow<small>70 sec</small></button><button data-pace="45">Normal<small>45 sec</small></button><button data-pace="25">Quick<small>25 sec</small></button>
+ </div></fieldset>
+ <div class="brickControl">
+  <label for="brickVolume">Brick volume <span id="brickLevel" aria-hidden="true">75%</span></label>
+  <div><input id="brickVolume" type="range" min="0" max="100" step="5" value="75">
+   <button id="testBrick" type="button" aria-label="Test brick sound"><svg aria-hidden="true"><use href="#i-play"/></svg>Test</button>
+  </div>
+ </div>
+ <label class="switch">Shuffle builds<input type="checkbox" id="shuffle"></label>
+ <label class="switch">Start music after each reveal<input type="checkbox" id="autoSong"></label>
+ <label class="switch">Show listening introductions<input type="checkbox" id="showIntros"></label>
+ <label class="switch">Reduce motion<input type="checkbox" id="calm"></label>
+ <div class="help"><b>Classroom controls</b>
+ <p>Let students call out their guesses. Press <strong>Finish build</strong> to snap the remaining bricks into place. Press <kbd>S</kbd> for music. For the Nutcracker, choose March or Trepak. Music plays while you read. Use <strong>Pause music</strong> for a discussion or <strong>About the music</strong> to read again.</p>
+ <div class="shortcuts"><span><kbd>Space</kbd> Pause</span><span><kbd>F</kbd> Finish</span><span><kbd>N</kbd> Next</span></div>
+ </div>
+ <form method="dialog"><button class="chunk gold">Done</button></form>
+</dialog>
+<dialog id="leave" aria-labelledby="homeTitle">
+ <h2 id="homeTitle">End this game?</h2>
+ <p>Returning to the title resets all ten builds.</p>
+ <form method="dialog" class="row"><button class="chunk cool" value="no">Keep playing</button><button class="chunk gold" value="yes">End game</button></form>
+</dialog>
+<dialog id="end" aria-labelledby="endTitle">
+ <h2 id="endTitle">All 10 built!</h2>
+ <p>You finished every holiday mystery.</p>
+ <div id="list"></div>
+ <form method="dialog" class="row"><button class="chunk cool" value="title">Title screen</button><button class="chunk gold" value="again">Play again</button></form>
+</dialog>
+<!-- The game includes edited CC0 recordings from Freesound.
+LauraWebdev, Connecting two LEGO Bricks, https://freesound.org/s/257245/
+rioforce, LEGO Double Click 1, https://freesound.org/s/233658/ -->
+<script src="game.js?v=15" defer></script>
+</body></html>

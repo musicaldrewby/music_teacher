@@ -1,4 +1,4 @@
-/* Mr. Drew’s app collection. App links open the live ChatGPT Sites versions. */
+/* Mr. Drew’s app collection. App links open the published games and tools. */
 window.ARCADE_REGIONS = [
   {
     "id": "grove",
@@ -32,6 +32,39 @@ window.ARCADE_REGIONS = [
   }
 ];
 window.ARCADE_APPS = [
+{
+  "id": "guess-the-build",
+  "title": "Guess the Build! • Holiday Edition",
+  "shortTitle": "Guess the Build!",
+  "singleLineTitle": true,
+  "cabinetLabel": "HOLIDAY EDITION",
+  "art": "holiday-bricks",
+  "region": "games",
+  "description": "Can your class spot the mystery model before the last brick clicks into place? Reveal ten Christmas and Hanukkah builds in 3D, then sing along with the lyrics or listen to the music and read its story.",
+  "tags": [
+    "christmas",
+    "hanukkah",
+    "chanukah",
+    "holiday",
+    "winter",
+    "3D",
+    "bricks",
+    "lego",
+    "guessing game",
+    "dreidel",
+    "menorah",
+    "nutcracker",
+    "sleigh ride",
+    "carols",
+    "sing along",
+    "singalong",
+    "listening",
+    "songbook",
+    "music history"
+  ],
+  "url": "https://musicaldrewby.github.io/music_teacher/apps/guess-the-build/",
+  "thumbnail": "assets/guess-the-build-screen.webp"
+},
 {
   "id": "grand-musical-parade",
   "title": "The Grand Musical Parade",

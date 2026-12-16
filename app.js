@@ -11,7 +11,7 @@
  const normalized=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const storage={get(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}};
  const saved=storage.get('drews-arcade-favorites',[]), favorites=new Set((Array.isArray(saved)?saved:[]).filter(id=>byId.has(id)));
- const featured=['grand-musical-parade','drew-uke-strum','drews-boomwhacker-creator','mallet-measure-free','resonant-valley'];
+ const featured=['guess-the-build','grand-musical-parade','drew-uke-strum','drews-boomwhacker-creator','mallet-measure-free','resonant-valley'];
  const ordered=[...featured.map(id=>byId.get(id)),...apps.filter(a=>!featured.includes(a.id))].filter(Boolean);
  let category='all', shelfApps=ordered, firstVisible=0, currentApp=null, browseCategory='all', favoritesOnly=false, toastTimer, scrollFrame=0, resizeFrame=0;
  const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)'), narrowQuery=window.matchMedia('(max-width: 680px)'), finePointer=window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -20,7 +20,7 @@
  const icon=(name,extra='')=>`<svg aria-hidden="true" ${extra}><use href="#i-${name}"/></svg>`;
  const short=a=>a.shortTitle||a.title;
  function cover(a,{sticker=false,mini=false,screen=false}={}){
-  if(a.thumbnail)return `<span class="cover-art custom-cover" aria-hidden="true"><img src="${esc(a.thumbnail)}" alt="" loading="lazy" decoding="async"></span>`;
+  if(a.thumbnail)return `<span class="cover-art custom-cover cover-${esc(a.id)}" aria-hidden="true"><img src="${esc(a.thumbnail)}" alt="" loading="lazy" decoding="async"></span>`;
   if(a.id==='orbit-polyrhythm-studio')return `<span class="cover-art orbit-cover${mini?' rail-thumb':''}" aria-hidden="true">${mini||screen?'':`<span class="cover-title">${esc(short(a))}</span>`}</span>`;
   const index=a.cover??19, x=(index%4)*100/3, y=Math.floor(index/4)*25;
   return `<span class="cover-art${mini?' rail-thumb':''}" style="--cover-x:${x}%;--cover-y:${y}%" aria-hidden="true">${mini||screen?'':`<span class="cover-title${short(a).length>19?' long-title':''}">${esc(short(a))}</span>`}${sticker&&!a.url?'<span class="pending-sticker">Link coming soon</span>':''}</span>`;
@@ -88,6 +88,7 @@
  // Storybook theater (14) and Indigo Wave (12) are reserved for future apps.
  // Music Stoplight has exclusive skin 15; other new apps cycle through the original fifteen.
  const cabinetStyles={
+  'guess-the-build':'guess-the-build',
   'grand-musical-parade':'grand-musical-parade',
   'resonant-valley':'resonant-valley',
   'mallet-measure-free':'mallet-measure',

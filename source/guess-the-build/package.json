@@ -1,0 +1,1 @@
+{"name":"brick-mystery","version":"1.0.0","type":"module","private":true,"scripts":{"bundle":"esbuild src/game.js --bundle --minify --outfile=dist/game.js","test":"node tests/check.mjs"},"dependencies":{"three":"0.171.0"},"devDependencies":{"esbuild":"0.25.5"}}

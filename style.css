@@ -245,3 +245,77 @@
 .skin-grand-musical-parade .machine-actions button{color:#ffefbc;border-color:#d5af64;background:linear-gradient(#395838,#1b3524)}
 .floor-grand-musical-parade{--floor-left:4%;--floor-width:92%;--floor-bottom:1.2%}
 
+
+/* Guess the Build! Holiday Edition */
+.skin-guess-the-build {
+  --cabinet-image:url('assets/cabinet-guess-the-build.webp');
+  --sheet-size:100%;
+  --sheet-pos:50%;
+  --title-left:18%;
+  --title-width:64%;
+  --title-top:3.88%;
+  --title-height:4.04%;
+  --screen-left:21.3%;
+  --screen-width:57%;
+  --screen-top:21.58%;
+  --screen-height:17.18%;
+}
+.skin-guess-the-build .machine-title {
+  font:400 6.95cqw/.94 Lilita,var(--serif);
+  padding:0;
+  color:#112f66;
+  letter-spacing:.08cqw;
+  text-shadow:0 .28cqw #fff9e3,0 .5cqw #db9a45;
+}
+.skin-guess-the-build .machine-edition {
+  top:7.95%;
+  height:2.04%;
+  border:0;
+  box-shadow:none;
+  background:transparent;
+  font:900 3.15cqw/1 Nunito,system-ui,sans-serif;
+  letter-spacing:.4cqw;
+  color:#a12020;
+  gap:1.65cqw;
+}
+.skin-guess-the-build .machine-edition::before,
+.skin-guess-the-build .machine-edition::after {
+  content:"";
+  width:6cqw;
+  height:max(1px,.38cqw);
+  background:#ab712b;
+}
+.skin-guess-the-build .machine-screen {
+  background:#0d254e;
+  border-radius:4% / 8%;
+  box-shadow:0 0 2cqw #499fff44;
+}
+.skin-guess-the-build .screen-glass {border-radius:inherit}
+.cover-art.custom-cover.cover-guess-the-build {
+  background:#214784 url('apps/guess-the-build/sets/village.webp') center / cover no-repeat;
+}
+.cover-guess-the-build img {transform:translateY(-4%) scale(1.25)}
+.skin-guess-the-build .machine-screen .custom-cover {
+  height:100%;
+  aspect-ratio:auto;
+  top:0;
+  transform:none;
+}
+.skin-guess-the-build .machine-screen .custom-cover img {
+  transform:translateY(-4.4%) scale(1.48);
+}
+.skin-guess-the-build .machine-actions {
+  top:89%;
+  bottom:auto;
+  left:23%;
+  right:23%;
+  transform:translateY(-50%);
+  justify-content:space-between;
+}
+.skin-guess-the-build .machine-actions button {
+  color:#fff8db;
+  border-color:#f6c86b;
+  background:linear-gradient(#1759a0,#071a48);
+}
+.skin-guess-the-build .machine-save[aria-pressed=true] {background:linear-gradient(#de3944,#950920)}
+.floor-guess-the-build {--floor-left:4%;--floor-width:92%;--floor-bottom:1.1%}
