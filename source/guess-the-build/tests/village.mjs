@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import {recipes} from '../src/models.js'
-import {Village} from '../src/village.js'
-import {Stage} from '../src/renderer.js'
+import {Village,railX,railZ} from '../src/village.js'
 import {performance as pose,prepare,lightAt} from '../src/perform.js'
-import {Vector3,Quaternion,Euler} from 'three'
+import {Vector3,Quaternion,Euler,Matrix4} from 'three'
 import {suggested} from '../src/verses.js'
 import {existsSync} from 'node:fs'
 // Exercise scene math and projected song targets for every combination of
@@ -22,6 +21,28 @@ const stage={renderer:{render(scene,camera){
  assert.ok(camera.projectionMatrix.elements.every(Number.isFinite))
 }}}
 assert.equal(v.models.size,10)
+// Check actual geometry, including the lowest corners of each roof.
+// A 1.86-unit train half-width needs space on the inside of every turn.
+const vertex=new Vector3(),model=new Matrix4(),roofs=[]
+for(const mesh of v.ground.children.filter(m=>m.isInstancedMesh)){
+ const geom=mesh.geometry,verts=geom.attributes.position
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,model)
+  if(['hall/snow','cabin/snow'].some(key=>v.geos.get(key)===geom)){
+   geom.computeBoundingBox()
+   const box=geom.boundingBox.clone().applyMatrix4(model)
+   assert.ok(roofs.every(other=>!box.intersectsBox(other)),'roofs have separate footprints')
+   roofs.push(box)
+  }
+  for(let n=0;n<verts.count;n++){
+   vertex.fromBufferAttribute(verts,n).applyMatrix4(model)
+   if(vertex.y<.51||vertex.y>6.35)continue
+   const clearance=(1-Math.hypot(vertex.x/railX,vertex.z/railZ))*Math.min(railX,railZ)
+   assert.ok(clearance>=2.1,'keep the entire train route clear')
+  }
+ }
+}
+assert.equal(roofs.length,5)
 const plan=[0,2,7,8,1,3,6,4,5,9].map(i=>ids[i])
 for(let i=0;i<10;i++){
  const done=new Set(plan.slice(0,i+1))
@@ -34,6 +55,7 @@ for(let i=0;i<10;i++){
     for(const p of v.points){
      assert.ok(done.has(p.id));assert.ok(suggested(p.id)?.slug)
      assert.ok(p.x>0&&p.x<w&&p.y>0&&p.y<h)
+     if(p.id==='train')assert.ok(p.station>h*.5&&p.station<h)
     }
    }
    if(i===9)for(let t=0;t<=20.65;t+=.18){

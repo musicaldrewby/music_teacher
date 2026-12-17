@@ -84,7 +84,7 @@ function steam(c,w,h,time,camera,group,train,s,age){
  for(let i=0;i<14;i++){
   const u=frac(time*.61+i/14)
   if(age<u*1.64)continue
-  puff(c,X+s*(.42*Math.sin(i*2+u*7)*u-(train?3.2:-1.45)*u*u),Y-s*(.21+u*5.7),s*(.41+u*1.37),(.46-u*.44)*ease(u*15)*ease((1-u)*4))
+  puff(c,X+s*(.42*Math.sin(i*2+u*7)*u-(train?3.2:-1.45)*u*u),Y-s*(.21+u*5.7),s*(.41+u*1.37),(.46-u*.44)*ease(u*15)*ease((1-u)*4)*(group.steam??1))
  }
 }
 export function stageSteam(c,w,h,t,stage){

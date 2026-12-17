@@ -398,3 +398,143 @@ html.calm *,html.calm *:before{animation:none!important;transition:none!importan
  #tourFoot .chunk{font-size:16px}
  .siteSong svg{width:21px;padding:2px}
 }
+
+#town .railSong{left:50%;width:5.4em;height:1.94em;align-items:center;gap:.28em;color:white;font-size:clamp(13px,2.05vh,22px);background:#0d2d60;border:1px solid #739adc;border-radius:2em;transform:translate(-50%,-50%)}
+.railSong .tag{display:none!important}
+.railSong .trainHit{position:absolute;left:50%;top:50%}
+.railSong:focus-visible{outline:3px solid #54eaff}
+
+/* Classroom dreidel */
+#intro{flex-direction:row;gap:clamp(12px,1.65vw,26px)}
+#playDreidel{--size:clamp(50px,min(8.7vh,13.6vw),92px);font-size:calc(var(--size)*.434);border-radius:calc(var(--size)*.4);padding:0 .92em}
+#playDreidel svg{width:1.1em;height:1.24em;stroke-width:1}
+#classSetup,#studentList,#classRules{width:min(504px,94vw);padding:clamp(18px,3.6vh,32px) clamp(19px,3.5vw,36px)}
+.setupNote{font-size:1.06em;color:#3b5983;margin:4px 0 1.1em}
+#classForm label{display:block}
+.stepper{display:flex;justify-content:center;gap:9px;margin:6px 0 .9em;align-items:center}
+.stepper button{width:46px;height:46px;color:#164785;border:1.5px solid #b8ceec;background:#dfedff;border-radius:50%;font-size:28px;line-height:1}
+.stepper button:disabled{opacity:.45}
+#classSize,#classNames{border:2px solid #c4d6eb;background:white;color:var(--ink);font:inherit;border-radius:13px;outline-offset:1px;cursor:text}
+#classSize{font:normal 31px Lilita,system-ui;height:53px;width:5ch;text-align:center;appearance:textfield}
+#classSize::-webkit-inner-spin-button,#classSize::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#listOption{margin:auto;background:#e6f0fd;border-radius:13px;padding:.59em .8em;text-align:left}
+#listOption summary{cursor:pointer;text-align:center;color:#14427e}
+#listOption summary span{font-size:.9em}
+#listOption label,#listOption small{display:block;font:600 14px/1.35 system-ui;color:#385270;padding-top:7px}
+#classNames{width:100%;margin-top:6px;padding:6px 10px;resize:vertical}
+#classForm fieldset{margin:1em 0 1.3em}
+#classForm legend{width:100%;text-align:center}
+#tokenChoice button{gap:7px;font-size:clamp(14px,3.6vw,17px);padding:12px 3px}
+#startClass{width:100%;--size:56px}
+.howLink{color:#154a8a;background:transparent;margin-top:1em;padding:.18em .65em;text-decoration:underline;text-underline-offset:.2em}
+#classError{color:#a52532;margin:.6em auto}
+.gelt{display:block;flex:none;position:relative;width:2.58em;aspect-ratio:1;border-radius:50%;background:linear-gradient(130deg,#fff8a0 4%,#ffbf1e 52%,#ffec86 100%);box-shadow:inset 0 .075em .035em #fff9af,inset 0 -.08em .045em #ffcd2b,0 .11em 0 #d28009,0 .195em 0 #9c4e04,0 .25em .21em #0b183943;color:#cb7104}
+.gelt:before{position:absolute;inset:10%;content:"";border-radius:inherit;box-shadow:inset .04em .095em .1em #c77102,0 .09em .07em #fffd9f;background:linear-gradient(45deg,#ffc127,#ffe168)}
+.gelt:after{content:"";position:absolute;inset:22%;background:#db870b;clip-path:polygon(50% 0,65% 25%,92% 25%,78% 50%,92% 75%,65% 75%,50% 100%,35% 75%,8% 75%,22% 50%,8% 25%,35% 25%)}
+.gelt.chocolate,.chocolate .gelt{background:linear-gradient(130deg,#ffc994,#873915 51%,#d88040);box-shadow:inset 0 .07em .06em #ffc483,inset 0 -.095em .05em #af5226,0 .125em 0 #5f270e,0 .21em 0 #39130c,0 .3em .22em #140d284d}
+.gelt.chocolate:before,.chocolate .gelt:before{background:linear-gradient(25deg,#743013,#ac542c);box-shadow:inset .03em .09em .09em #491503,0 .085em .05em #efa36c}
+.gelt.chocolate:after,.chocolate .gelt:after{background:#e49354}
+[data-mode=dreidel] #settings{display:none}
+[data-mode=dreidel] #stage{cursor:pointer}
+[data-mode=dreidel] .land:after{background:linear-gradient(#051946b8,#18355d0a 40%,#04123242 65%,#05163fea 100%)}
+[data-mode=dreidel] #steps{width:100%;background:#02194096;display:block;height:7px;overflow:hidden;border-radius:9px}
+[data-mode=dreidel] #steps i{display:block;height:100%;border-radius:5px}
+#dreidelHelp{font-family:Lilita,system-ui;font-size:calc(var(--tool)*.61)}
+#dreidelBoard{position:absolute;inset:0;pointer-events:none;text-align:center}
+.turnHead{position:absolute;top:2.5%;left:24%;width:52%;text-shadow:0 2px 4px #021336}
+#spinningName{font-size:clamp(28px,min(6.2vh,5.3vw),76px);line-height:1.1;-webkit-text-stroke:.116em #0a2352;paint-order:stroke fill;text-shadow:0 .08em #0e3c79,0 .11em #001839;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.045em 0 .16em}
+#spinningAction{font-size:clamp(17px,min(2.8vh,2.5vw),34px);line-height:1.13}
+[data-phase=landed] #spinningName,[data-phase=complete] #spinningName{color:#ffdf49;animation:pop .4s ease-out}
+.coinPile{position:absolute;top:42%;width:min(22%,30vh);transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;line-height:1.03;font-size:clamp(18px,min(3.3vh,2.65vw),38px);text-shadow:0 .08em .13em #020e32,0 0 .36em #020e32}
+#potSide{left:17%}
+#handSide{left:83%}
+.coinPile>span{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:#08234ae6;border:1.5px solid #83bdef85;padding:.23em .62em;border-radius:1em}
+.coinArt{position:relative;width:min(16vw,20vh);height:min(12vw,15vh);margin:1vh 0 .6vh;filter:drop-shadow(0 .13em .12em #00194588)}
+.coinArt .gelt{position:absolute;width:44%;transform:rotateX(53deg);font-size:min(2.8vw,4vh)}
+.coinPile strong{font:normal clamp(40px,min(8vh,6.4vw),90px)/1 Lilita,system-ui;color:#ffdb42;-webkit-text-stroke:.125em #0b2151;paint-order:stroke fill;text-shadow:0 .076em 0 #0b2151,0 .14em .14em #050e33}
+#dreidelBoard.chocolate .coinPile strong{color:#ffcc91}
+.movingGelt{position:absolute;z-index:3;font-size:min(2.3vh,2.7vw)}
+#playMat{bottom:2%;gap:min(1.6vh,15px);--size:clamp(44px,7.55vh,87px)}
+#letterKey,#ruleLetters{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(5px,1vw,16px)}
+#letterKey{width:min(90vw,101vh);filter:drop-shadow(0 4px 2px #08133277)}
+.faceTile{padding:.43em .7em;display:grid;align-items:center;grid-template-columns:1.45em 1fr;column-gap:.5em;text-align:left;line-height:1.18;font-size:clamp(17px,min(2.6vh,2.55vw),31px);background:linear-gradient(#184b8e,#0b295f);border:2px solid #84bcf7aa;box-shadow:inset 0 2px 0 #ffffff47,0 3px 0 #031a44;color:#fff;border-radius:.65em}
+.faceTile svg{width:100%;grid-row:1/3;color:#ffe475}
+.faceName{font:normal 1em/1.14 Lilita,system-ui}
+.faceRule{font-size:.76em;white-space:nowrap}
+.faceTile.up{background:linear-gradient(#fff08c,#ffc326);color:var(--ink);border-color:#fffbd9;box-shadow:0 4px 0 #ba650c,0 0 1.3em #ffdf6c69}
+.faceTile.up svg{color:var(--ink)}
+#roll{min-width:8.7em}
+#roll:disabled{filter:saturate(.74)}
+#nextChild{margin:-.24em 0 0;font-size:clamp(16px,2.25vh,26px);text-shadow:0 2px 3px #011231;line-height:1.22;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#classRules p{font:600 16px/1.4 system-ui;text-align:left;color:#233e65}
+#ruleLetters{grid-template-columns:1fr 1fr;gap:10px}
+#ruleLetters .faceTile{font-size:20px}
+#studentList{width:min(580px,95vw)}
+#listIntro{margin:.4em 0 1em;font-size:1.15em;overflow-wrap:anywhere}
+#classScores{margin:0 auto 1.2em;padding:0;max-height:48dvh;overflow:auto;text-align:left;list-style:none;font-size:clamp(15px,2.3vh,20px);scrollbar-gutter:stable}
+#classScores li{display:grid;align-items:center;grid-template-columns:2em 1fr 4.8em 2.48em;gap:.3em;padding:.4em .5em;border-radius:11px;margin-bottom:.3em;background:#e5effc}
+#classScores .now{background:#114e96;color:white}
+#classScores .leader{background:#ffe592;color:#142e5c}
+#classScores .childCoins{text-align:center;font-size:1.13em}
+#classScores .childName{overflow-wrap:anywhere}
+#classScores .facePlayed{font-size:.82em;opacity:.9;text-align:right}
+@media(max-aspect-ratio:6/5){
+ .turnHead{top:10%;left:10%;width:80%}
+ #spinningName{font-size:clamp(29px,min(5vh,6.6vw),65px)}
+ #spinningAction{font-size:min(2.7vh,3.2vw)}
+ #letterKey{width:95vw;gap:7px}
+ .faceTile{padding:.45em;font-size:clamp(15px,2.44vw,28px)}
+ #potSide{left:14%}
+ #handSide{left:86%}
+ #playMat{bottom:3.6%}
+}
+@media(max-aspect-ratio:17/20){
+ #intro{bottom:7%;gap:9px}
+ #start,#playDreidel{--size:clamp(40px,11.8vw,72px);min-width:0;padding-inline:.65em;font-size:calc(var(--size)*.426);border-radius:.65em}
+ .turnHead{top:10%}
+ #spinningName{font-size:clamp(27px,8vw,53px)}
+ #spinningAction{font-size:clamp(16px,4.25vw,24px)}
+ .coinPile{top:61%;width:42%;font-size:clamp(16px,3.9vw,25px)}
+ #potSide{left:25%}
+ #handSide{left:75%}
+ .coinArt{width:min(16vw,11vh);height:min(12vw,8.25vh);margin:0}
+ .coinPile strong{font-size:min(7.4vw,4.35vh)}
+ #letterKey .faceTile{display:flex;flex-direction:column;text-align:center;gap:1px;padding:.35em .09em}
+ #letterKey .faceTile svg{width:1.45em}
+ #letterKey .faceName{font-size:1.08em}
+ #letterKey .faceRule{font-size:clamp(11px,3vw,16px)}
+ #playMat{gap:1.5vh;bottom:3%}
+}
+@media(max-width:368px){
+ [data-mode=dreidel] header{--tool:35px;--pad:10px}
+}
+@media(max-aspect-ratio:17/20) and (max-height:715px){
+ #playMat{gap:8px;bottom:2.4%;--size:41px}
+ #letterKey .faceTile{font-size:14px}
+ .coinPile{top:61.7%;font-size:15px}
+ .coinPile strong{font-size:24px}
+ .coinArt{height:6.6vh;width:8.8vh}
+ #nextChild{font-size:14px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #start,#playDreidel{--size:clamp(34px,10.7vh,56px);min-width:0;font-size:calc(var(--size)*.46)}
+ #playMat{bottom:2.1%;--size:10.1vh;gap:1.8vh;flex-direction:row}
+ #letterKey{width:65vw;gap:7px}
+ #letterKey .faceTile{font-size:clamp(13px,2.1vw,3.9vh);padding:.34em .45em;column-gap:.24em;grid-template-columns:1.15em 1fr}
+ #nextChild{position:absolute;bottom:calc(100% + 1.5vh);font-size:14px}
+ #spinningName{font-size:7.2vh}
+ #spinningAction{font-size:4.1vh}
+ .turnHead{top:2%}
+ .coinPile{font-size:4.7vh}
+ #roll{min-width:6.7em}
+ [data-mode=dreidel] #counter{font-size:13px}
+}
+@media(max-width:480px){
+ [data-mode=dreidel] #gameInfo{gap:6px}
+ [data-mode=dreidel] #counter{font-size:clamp(12px,3.45vw,15px);white-space:nowrap}
+ [data-mode=dreidel] .tools{gap:5px}
+ #classScores{font-size:14px}
+ #classSetup,#classRules,#studentList{font-size:16px}
+ #ruleLetters .faceTile{font-size:17px}
+ #newRound .chunk{padding-inline:.62em;font-size:17px}
+}

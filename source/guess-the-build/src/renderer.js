@@ -211,30 +211,35 @@ export class Stage{
  update(time,display,dt,still=false){
   const {k,root,camera,home}=this
   if(!k)return
-  if(!this.renderer.software&&(display.active==='play'||display.active==='song')&&!still&&dt>0){
+  if(!this.renderer.software&&(display.table||display.active==='play'||display.active==='song')&&!still&&dt>0){
    this.slow=dt>.16?this.slow+1:0
    if(this.slow>=6)this.useSoftware()
   }
-  const view=[display.mystery,display.active,still?0:time,display.progress,display.travel,this.yaw,this.tip,still,this.dragging]
+  const view=[display.table,display.mystery,display.active,still&&!display.table?0:time,display.progress,display.travel,this.yaw,this.tip,still,this.dragging]
   if(this.lastView&&this.lastView.every((v,i)=>view[i]===v))return
   this.lastView=view
   const growth=clamp(display.progress*1.3,0,1)
   const ease=growth*growth*(3-2*growth)
   const zoom=home?1:1-(1-ease)*Math.min(.22,Math.max(0,1-k.r*2.48/this.span),Math.max(0,1-k.r*2.27*this.h/this.w/this.span))
-  const landing=!still&&display.active==='done'&&k.id==='dreidel'?.365*smooth((display.reveal-2.35)/1.35):0
-  const dist=zoom*this.span/(2*Math.tan(camera.fov*pi/360)),focus=this.focus*zoom,angle=k.pitch+this.tip+landing
+  const landing=(!still||display.table)&&display.active==='done'&&k.id==='dreidel'?.365*smooth((display.reveal-2.35)/1.35):0
+  const aspect=this.w/this.h
+  const portrait=aspect<=.85
+  const tableSpan=portrait?Math.max(49.8,k.r*2.4/aspect):Math.max(aspect<=1.2?41:35.5,k.r*3.61/aspect)
+  const span=display.table?tableSpan:this.span
+  const offset=display.table?(portrait?-.148:aspect<=1.2?-.073:-.096)-landing*.079:this.offset
+  const dist=zoom*span/(2*Math.tan(camera.fov*pi/360)),focus=this.focus*zoom,angle=k.pitch+this.tip+landing
   camera.position.set(0,focus+Math.sin(angle)*dist,Math.cos(angle)*dist)
   camera.lookAt(0,focus,0)
-  camera.setViewOffset(this.w,this.h,0,-(this.offset-(1-zoom)*.18-Math.max(this.tip,0)*.157)*this.h,this.w,this.h)
+  camera.setViewOffset(this.w,this.h,0,-(offset-(1-zoom)*.18-Math.max(this.tip,0)*.157)*this.h,this.w,this.h)
   camera.updateMatrixWorld()
   const {progress:progress,reveal,active}=display
-  const performing=!still&&active==='done'&&reveal>=0
+  const performing=(!still||display.table)&&active==='done'&&reveal>=0
   const clock=performing?reveal:active==='done'||active==='song'?12:-1
   // A wave moves in model space, so it follows the model during rotation.
   const wipe=display.mystery&&active!=='song'?(reveal<0?-1:still?2:Math.min(2,reveal*1.24)):2
   const fresh=this.lastTint!==wipe||this.lastTint===null||clock>=0&&clock<4||this.lastClock!==clock&&this.lastClock<4
   this.lastTint=wipe;this.lastClock=clock
-  let motion=still||this.dragging?0:clamp((time-this.lastTouch-1)/1.5,0,1)
+  let motion=display.table||still||this.dragging?0:clamp((time-this.lastTouch-1)/1.5,0,1)
   root.rotation.y=k.angle+this.yaw+motion*Math.sin(time*(home?.49:.42))*(home?.115:.145)+this.spin
   for(const a of this.parts){
    const {p,q,at,world,index}=a

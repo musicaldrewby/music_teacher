@@ -7,7 +7,7 @@
 <title>Guess the Build! • Holiday Edition</title>
 <link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="sets/village.webp" as="image">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='37' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='3' y='21' width='58' height='36' rx='6' fill='%23e72131'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -30,6 +30,8 @@
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.4V5.5L21 3v12.2M9 9l12-2.5"/><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.7" fill="currentColor"/><ellipse cx="17.9" cy="15.3" rx="3.1" ry="2.7" fill="currentColor"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 3 2 4v15c3-1 7 0 10 2 3-2 7-3 10-2V4c-3-1-7 0-10 2v15"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12l-3-3m3 3-3 3M20 13v2a4 4 0 0 1-4 4H4l3 3m-3-3 3-3"/></symbol>
+<symbol id="i-top" viewBox="0 0 36 42"><g transform="rotate(18 18 21)" stroke-linejoin="round" stroke-width="1.5" stroke="#092853"><path d="M15 2h6v10h-6zM6 28h24L18 41z" fill="#ffd043"/><rect x="5" y="10" width="26" height="20" rx="2" fill="#429ef8"/><path d="M5 9h26v4H5zM5 28h26v3H5z" fill="#ffdf52"/><path d="M14 16h6v9h-6" stroke="white" stroke-width="3.5" fill="none"/></g></symbol>
+<symbol id="i-class" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2ZM16 4a3.6 3.6 0 0 1 0 7m2 3q5 1 4 7h-3"/></symbol>
 </defs></svg>
 <main id="app" data-mode="home">
 <div class="land"><div id="scene" class="set"></div><div id="nextSet" class="set"></div></div>
@@ -40,11 +42,13 @@
  <button class="circle bookButton" id="openBook" aria-label="Songbook" title="Songbook"><svg><use href="#i-book"/></svg><span>Songbook</span></button>
  <div id="gameInfo" hidden>
   <button class="circle" id="back" title="Return to title" aria-label="Return to title"><svg><use href="#i-home"/></svg></button>
+  <button class="circle" id="showClass" hidden aria-label="Turn order and scores" title="Turn order and scores"><svg><use href="#i-class"/></svg></button>
   <div class="counter" id="counter"><span id="round">Build 1 of 10</span><div id="steps" aria-hidden="true"></div></div>
   <button id="visit" class="circle" hidden><svg aria-hidden="true"><use href="#i-village"/></svg><span>Visit village</span></button>
  </div>
  <div class="tools">
   <button class="circle" id="sound" aria-label="Mute sounds" title="Mute sounds"><svg><use href="#i-volume"/></svg></button>
+  <button class="circle" id="dreidelHelp" hidden title="How to play" aria-label="How to play">?</button>
   <button class="circle" id="settings" aria-label="Game settings" title="Game settings"><svg><use href="#i-gear"/></svg></button>
   <button class="circle" id="exitSong" aria-label="Close song" title="Close song" hidden><svg><use href="#i-close"/></svg></button>
   <button class="circle" id="full" aria-label="Enter full screen" title="Full screen"><svg><use href="#i-full"/></svg></button>
@@ -67,7 +71,24 @@
 </section>
 <div id="intro" class="foot">
  <button id="start" class="chunk gold"><svg><use href="#i-play"/></svg>Start game</button>
+ <button id="playDreidel" class="chunk cool"><svg aria-hidden="true"><use href="#i-top"/></svg>Play Dreidel</button>
 </div>
+<section id="dreidelBoard" aria-label="Class dreidel" hidden>
+ <div class="turnHead" aria-live="polite" aria-atomic="true">
+  <h2 id="spinningName"></h2><div id="spinningAction"></div>
+ </div>
+ <div class="coinPile" id="potSide">
+  <span>Class pot</span><div class="coinArt" aria-hidden="true"></div><strong id="potCount"></strong>
+ </div>
+ <div class="coinPile" id="handSide">
+  <span id="handLabel">Your coins</span><div class="coinArt" aria-hidden="true"></div><strong id="handCount"></strong>
+ </div>
+ <div id="playMat" class="foot">
+  <div id="letterKey" aria-label="Dreidel letters"></div>
+  <button class="chunk gold" id="roll"><svg aria-hidden="true"><use href="#i-spin"/></svg><span>Spin</span></button>
+  <p id="nextChild"></p>
+ </div>
+</section>
 <div id="controls" class="foot" hidden>
  <div class="row">
   <button id="restart" class="chunk cool compact" title="Restart this build" aria-label="Restart this build"><svg><use href="#i-replay"/></svg></button>
@@ -161,6 +182,56 @@
   </section>
  </div>
 </dialog>
+<dialog id="classSetup" aria-labelledby="setupTitle">
+ <form method="dialog"><button class="x" aria-label="Close setup"><svg><use href="#i-close"/></svg></button></form>
+ <h2 id="setupTitle">Play Dreidel</h2>
+ <p class="setupNote">One spin for every student</p>
+ <form id="classForm" autocomplete="off">
+  <label for="classSize">How many students?</label>
+  <div class="stepper">
+   <button type="button" id="less" aria-label="One fewer student">−</button>
+   <input id="classSize" type="number" min="2" max="60" required value="24" inputmode="numeric">
+   <button type="button" id="more" aria-label="One more student">+</button>
+  </div>
+  <details id="listOption"><summary>Use first names <span>(optional)</span></summary>
+   <label for="classNames">Enter names in turn order, one per line or separated by commas.</label>
+   <textarea id="classNames" rows="3" autocapitalize="words" spellcheck="false" maxlength="3600"></textarea>
+   <small>Names stay on this screen and clear when you exit the game.</small>
+  </details>
+  <fieldset><legend>Choose your pieces</legend>
+   <div class="choices" id="tokenChoice">
+    <button type="button" id="goldPiece" aria-pressed="true"><span class="gelt"></span>Gold coins</button>
+    <button type="button" id="chocPiece" aria-pressed="false"><span class="gelt chocolate"></span>Chocolate gelt</button>
+   </div>
+  </fieldset>
+  <p id="classError" role="alert" hidden></p>
+  <button type="submit" class="chunk gold" id="startClass"><svg><use href="#i-play"/></svg>Start round</button>
+ </form>
+ <button class="howLink" id="learnDreidel">How to play</button>
+</dialog>
+<dialog id="classRules" aria-labelledby="rulesTitle">
+ <form method="dialog"><button class="x" aria-label="Close rules"><svg><use href="#i-close"/></svg></button></form>
+ <h2 id="rulesTitle">How to play</h2>
+ <p>A dreidel is a four-sided spinning top. The letter facing up tells you what to do.</p>
+ <div id="ruleLetters"></div>
+ <p>Each player starts with 10 pieces and puts one in the pot. Take turns spinning. When you take half, round up.</p>
+ <p>If the pot is empty, everyone puts in one before the next turn. The class jar helps anyone who runs out.</p>
+ <p>Everyone spins once. Whoever has the most pieces wins. Ties count!</p>
+ <form method="dialog"><button class="chunk gold">Got it</button></form>
+</dialog>
+<dialog id="studentList" aria-labelledby="listTitle">
+ <form method="dialog"><button class="x" aria-label="Close scores"><svg><use href="#i-close"/></svg></button></form>
+ <h2 id="listTitle">Turn order</h2>
+ <p id="listIntro"></p>
+ <ol id="classScores"></ol>
+ <div class="row" id="newRound" hidden><button class="chunk cool" id="classHome">Title screen</button><button class="chunk gold" id="repeatClass">Play again</button></div>
+ <form method="dialog" id="closeList"><button class="chunk gold">Back to game</button></form>
+</dialog>
+<dialog id="exitClass" aria-labelledby="exitClassTitle">
+ <h2 id="exitClassTitle">End this round?</h2>
+ <p>Returning to the title clears this class and its scores.</p>
+ <form method="dialog" class="row"><button class="chunk cool" value="no">Keep playing</button><button class="chunk gold" value="yes">End game</button></form>
+</dialog>
 <dialog id="options" aria-labelledby="dialogTitle">
  <form method="dialog"><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></form>
  <h2 id="dialogTitle">Game settings</h2>
@@ -194,5 +265,5 @@
 <!-- The game includes edited CC0 recordings from Freesound.
 LauraWebdev, Connecting two LEGO Bricks, https://freesound.org/s/257245/
 rioforce, LEGO Double Click 1, https://freesound.org/s/233658/ -->
-<script src="game.js?v=16" defer></script>
+<script src="game.js?v=17" defer></script>
 </body></html>

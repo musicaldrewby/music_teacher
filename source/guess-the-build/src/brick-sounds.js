@@ -95,7 +95,7 @@ export function createBricks(ctx,output,prefs,random=Math.random){
  return {
   land,stopCue,
   // Choreograph the recorded contacts and jingles on the audio clock.
-  celebrate(id,still){
+  celebrate(id,still,speed=1){
    stopCue()
    if(!prefs.sound)return
    if(still){playCue(bell,.05,.77);return}
@@ -105,7 +105,7 @@ export function createBricks(ctx,output,prefs,random=Math.random){
     gain.gain.value=volume;src.connect(gain).connect(output)
     const event={src,gain};flourishes.add(event)
     src.onended=()=>flourishes.delete(event)
-    src.start(ctx.currentTime+at)
+    src.start(ctx.currentTime+at/speed)
    }
    const click=(t,i,speed=.9,amp=.58)=>play(bank[i],t,amp*prefs.brickVolume/100,speed)
    if(id==='tree'||id==='house'||id==='menorah'){

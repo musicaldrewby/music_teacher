@@ -308,10 +308,10 @@ function coin(k,x,z,y=0,r=.92){
  k.cylinder(x,y+.19,z,r*.85,.053,'lemon',r*.85,undefined,'metal',24)
  k.cylinder(x,y+.23,z,r*.57,.048,'gold',r*.57,undefined,'metal',6)
 }
-function dreidel(){
+export function dreidel(table=false){
  const k=new Kit({id:'dreidel',title:'Dreidel',setName:'blue',h:14.1,r:9.2,pitch:.205,angle:-.49,rim:'navy',plate:'blue',key:'#fff0d9',back:'#a1ebff',fill:'#99cdff',snow:false})
  k.set(()=>{
-  for(const [x,z,n] of [[-5.38,3.14,4],[5.5,.75,5],[4.97,3.01,1],[-3.67,4.68,1],[6.2,-1.53,2],[-6,.92,1]]){
+  if(!table)for(const [x,z,n] of [[-5.38,3.14,4],[5.5,.75,5],[4.97,3.01,1],[-3.67,4.68,1],[6.2,-1.53,2],[-6,.92,1]]){
    for(let j=0;j<n;j++)coin(k,x+Math.sin(j)*.075,z,j*.27,1)
   }
   for(let j=0;j<12;j++)k.cylinder(Math.sin(tau*j/12)*7.32,0,Math.cos(tau*j/12)*7.32,.21,.22,'ice')

@@ -11,16 +11,17 @@ const matrix=(xyz,q,scale=[1,1,1])=>new T.Matrix4().compose(V(...xyz),q,V(...sca
 const pose=(x,y,z,s=1,yaw=0)=>matrix([x,y,z],quat(0,yaw,0),[s,s,s])
 const point=V(),color=new T.Color()
 const positions={
- tree:[0,0,-3.4,.88,-.19], house:[-14.6,0,-9.15,.71,.24],
- menorah:[14.7,1.52,-6.62,.455,-.06], nutcracker:[-11.7,0,5.4,.54,.18],
+ tree:[0,0,-3.4,.88,-.19], house:[-14.74,0,-10.1,.665,.19],
+ menorah:[13.89,1.37,-5.3,.41,-.06], nutcracker:[-11.7,0,5.4,.54,.18],
  deer:[-20.9,0,3.54,.51,.70], stocking:[-5.05,0,11.37,.48,-.12],
  dreidel:[4.55,.14,11.51,.55,-.21], santa:[12.2,0,5.48,.52,-.23],
  sleigh:[21.69,1.1,3.41,.456,-.28], train:[0,0,0,.465,0]
 }
 const glass=['#ffbc57','#ffed9a','#ffecc3']
 const glowOff=new T.Color('#27395e')
-const track=a=>[28*Math.sin(a),20.8*Math.cos(a)]
-function trackTangent(a){return Math.atan2(20.8*Math.sin(a),28*Math.cos(a))}
+export const railX=29,railZ=22.15
+const track=a=>[railX*Math.sin(a),railZ*Math.cos(a)]
+function trackTangent(a){return Math.atan2(railZ*Math.sin(a),railX*Math.cos(a))}
 
 // Bake repeated building details into shared instanced batches. The moving
 // train and the sleigh each have a transform independent of the landscape.
@@ -133,7 +134,7 @@ export class Village{
   // Railway and sleepers surround the square.
   for(let i=0;i<112;i++){
    const a=tau*i/112,[x,z]=track(a),yaw=trackTangent(a)
-   const length=tau*Math.hypot(28*Math.cos(a),20.8*Math.sin(a))/112
+   const length=tau*Math.hypot(railX*Math.cos(a),railZ*Math.sin(a))/112
    block(x,.13,z,.63,.24,3.6,'wood',yaw)
    for(const s of [-1,1])block(x+s*1.265*Math.sin(yaw),.33,z+s*1.265*Math.cos(yaw),length*1.15,.21,.24,'#465675',yaw)
   }
@@ -153,18 +154,31 @@ export class Village{
    const w=window?12.7:7.8,h=window?8.7:5.4,d=window?6.3:6.1
    const put=(a,b,c,u,v,t,col,tilt=0,light=false,beat=-1)=>block(x+a*s,b*s,z+c*s,u*s,v*s,t*s,col,0,tilt,light,beat)
    this.shade(g,x,z,w*s*1.82,d*s*1.8)
-   put(0,h/2,0,w,h,d,face)
-   put(0,.39,0,w+.26,.74,d+.27,roof)
-   const pitch=window?.48:.59,span=w*.5+.79,high=h+span*Math.tan(pitch)
-   for(let j=0;j<6;j++)put(0,h+(j+.5)*(high-h)/6,0,w*(1-j/6),(high-h)/6+.035,d,face)
-   for(const side of [-1,1]){
-    for(let j=0;j<2;j++)put(side*span*.49,(h+high)/2-.3+j*.62,0,span/Math.cos(pitch)+.4,.76,d+1.19,j?'snow':roof,-pitch*side)
-    put(side*(w/2-.22),h*.5,d/2,.56,h,.4,roof)
+   // One closed gable and two fitted shells. Each colored face has its
+   // own plane, even at the ridge and the thin strip over the lights.
+   const slope=Math.tan(window?.48:.59),half=w/2,span=half+.62
+   const high=h-.13+half*slope
+   const solid=(name,outline,depth,finish)=>{
+    const key=(window?'hall/':'cabin/')+name
+    this.add(g,()=>{
+     const path=new T.Shape(outline.map(([a,b])=>new T.Vector2(a,b)))
+     return new T.ExtrudeGeometry(path,{depth,bevelEnabled:false}).translate(0,0,-depth/2)
+    },key,pose(x,0,z,s),finish)
    }
+   solid('wall',[[-half,0],[half,0],[half,h-.13],[0,high],[-half,h-.13]],d,face)
+   const cap=(name,reach,bottom,thickness,depth,finish)=>{
+    const edge=bottom-reach*slope
+    solid(name,[[-reach,edge],[0,bottom],[reach,edge],[reach,edge+thickness],
+     [0,bottom+thickness],[-reach,edge+thickness]],depth,finish)
+   }
+   cap('fascia',span,high,.58,d+1.12,roof)
+   cap('snow',span+.09,high+.58,.7,d+1.32,'snow')
+   put(0,.39,0,w+.26,.74,d+.27,roof)
+   for(const side of [-1,1])put(side*(half-.22),(h-.22)/2,d/2,.56,h-.22,.4,roof)
    const front=d/2+.16
    put(0,h+.85,front,1.19,1.28,.28,'#ffdb75',pi/4,true,number)
-   put(-w*.28,high-.9,-1.21,1.37,3.97,1.39,'#a04d40')
-   put(-w*.28,high+1.09,-1.21,1.72,.47,1.67,'snow')
+   put(-w*.28,high-.83,-1.21,1.37,4.43,1.39,'#a04d40')
+   put(-w*.28,high+1.59,-1.21,1.72,.47,1.67,'snow')
    if(!window){
     put(0,1.62,front,1.65,3.21,.35,roof)
     put(0,2.12,front+.23,.95,1.03,.14,'#ffb54d',0,true,number)
@@ -190,15 +204,15 @@ export class Village{
     put(0,8.42,front+.45,12.02,.39,.92,'snow')
    }
    for(let i=0;i<9;i++){
-    const u=(i-4)*span/4
-    put(u,high-Math.abs(u)*Math.tan(pitch)-.47,front+.46,.31,.39,.3,glass[i%3],0,true,number)
+    const u=(i-4)*(span-.34)/4
+    put(u,high-Math.abs(u)*slope+.215,front+.48,.29,.32,.18,glass[i%3],0,true,number)
    }
   }
-  cabin(0,-15.6,.85,'#ac363d','wine',3)
-  cabin(-8.12,-15.25,.79,'#3d849a','navy',2)
-  cabin(7.92,-15.16,.79,'#c2793a','bark',4)
-  cabin(14.7,-11.86,1,'#2961a6','navy',1,true)
-  cabin(-22.4,-6.26,.83,'#d45b43','wine',2)
+  cabin(0,-15.36,.84,'#ac363d','wine',3)
+  cabin(-7.35,-15.36,.69,'#3d849a','navy',2)
+  cabin(7,-16.1,.615,'#c2793a','bark',4)
+  cabin(13.89,-10.02,.90,'#2961a6','navy',1,true)
+  cabin(-21.92,-3.17,.665,'#d45b43','wine',2)
   // Snow-laden stepped spruces. Heights and tiers vary around the island.
   const spruce=(x,z,s)=>{
    this.shade(g,x,z,6.7*s,5*s)
@@ -210,7 +224,7 @@ export class Village{
    }
    cyl(x,7.15*s,z,.72*s,1.43*s,.72*s,'snow',.11,7)
   }
-  for(const args of [[-24,.4,.78],[24,-1.7,1.12],[22,-7.25,1.23],[-20.71,-9.82,1.24],[-4.94,-15,1.09],[4.93,-14,1.19],[-7.57,-8.4,.79],[6.78,-7.2,.85],[-16.48,.17,.58],[18.21,-2.71,.57],[-16.5,10,.45],[16.9,10.21,.41],[-8.68,14.25,.36],[8.19,14,.39]])spruce(...args)
+  for(const args of [[-24.36,.87,.66],[24,-1.5,.8],[22,-6.7,.91],[-21.2,-8.67,.756],[-4.6,-10.93,.71],[4.9,-10.9,.82],[-7.75,-7.46,.78],[6.52,-6.12,.68],[-16.48,.17,.58],[18.21,-2.71,.57],[-16.5,10,.45],[16.9,10.21,.41],[-8.68,14.25,.36],[8.19,14,.39]])spruce(...args)
   for(const sign of [-1,1])for(let i=0;i<3;i++){
    let x=[8.18,17.21,2.33][i]*sign,z=[1.5,6.57,16][i]
    cyl(x,1.56,z,.16,3.1,.16,'navy')
@@ -280,11 +294,23 @@ export class Village{
     if(id==='dreidel')g.matrix.copy(pose(x,y,z,s,a+2*tau*ease((r%11)/4.53)))
     if(scale!==1)g.matrix.scale(point.setScalar(scale))
     g.matrixWorldNeedsUpdate=true
+    if(id==='train'){
+     // Suppress the overlay behind the row of houses. Keep the song
+     // control on the front of the train table throughout the lap.
+     const depth=g.matrix.elements[12]*Math.sin(yaw)+g.matrix.elements[14]*Math.cos(yaw)
+     g.steam=ease((depth+5)/6)
+    }
     if(!show){
      const base=point.set(0,g.k.h*.43,0).applyMatrix4(g.matrix).project(cam)
      const X=(1+base.x)*w/2,Y=(1-base.y)*h/2
      const wide={sleigh:18.4,house:14,menorah:20,train:19,nutcracker:9,tree:13}[id]||11
-     this.points.push({id,x:X,y:Y,w:Math.max(42,wide*s*h/H),h:Math.max(42,g.k.h*s*h/H),title:g.k.title})
+     const p={id,x:X,y:Y,w:Math.max(42,wide*s*h/H),h:Math.max(42,g.k.h*s*h/H),title:g.k.title}
+     if(id==='train'){
+      const radius=1/Math.hypot(Math.sin(yaw)/32,Math.cos(yaw)/25.45)
+      p.station=(.5+(radius*Math.sin(pitch)+(center+1.25)*Math.cos(pitch))/H)*h
+      p.canTap=g.steam>.04
+     }
+     this.points.push(p)
     }
    }
    for(const {mesh,i,c,beat} of g.windows){

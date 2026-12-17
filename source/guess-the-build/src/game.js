@@ -1,10 +1,11 @@
+import {createClassroom} from './classroom.js'
 import {createTour} from './tour.js'
 import {stageSteam} from './winter.js'
 import {createBricks} from './brick-sounds.js'
 import {createSinger} from './sing.js'
 import {movements} from './verses.js'
 import {Stage} from './renderer.js'
-import {home,recipes} from './models.js'
+import {home,recipes,dreidel} from './models.js'
 const $=id=>document.getElementById(id)
 const app=$('app'), settings=$('options')
 const svg=(btn,name)=>$(btn).querySelector('use').setAttribute('href','#i-'+name)
@@ -67,6 +68,19 @@ function enterTown(show=false){
 }
 const singer=createSinger({prefs,save:sync,stage:()=>stage,advance:next,allowNext:()=>mode==='done'&&!tour.active,preview})
 const tour=createTour({prefs,singer,back:restore,advance:next,again:start,stop:quiet,unlock})
+const classroom=createClassroom({
+ prefs,begin(){
+  mode='dreidel';kit=dreidel(true)
+  offer=false;life=0;sparks=[];quiet()
+  backdrop(kit.setName);stage.mount(kit);stage.seated=stage.count
+  vis('intro',false);vis('cover',false);vis('gameInfo',true)
+  app.dataset.mode=mode
+  last=performance.now()
+ },
+ exit:()=>load(true),
+ sound(){unlock();bricks?.celebrate('dreidel',prefs.calm,1.48)},
+ stop:quiet
+})
 // On the title screen the Songbook doubles as a standalone sing-along.
 // During a round, keep the class's own finished build to avoid future spoilers.
 let songKits
@@ -222,7 +236,7 @@ key('testBrick',testBrick)
 $('brickVolume').oninput=e=>{prefs.brickVolume=+e.target.value;updateBrickControls()}
 $('brickVolume').onchange=()=>{sync();testBrick()}
 key('settings',()=>settings.showModal())
-key('back',()=>{$('leave').returnValue='';$('leave').showModal()})
+key('back',()=>{if(mode==='dreidel')return classroom.back();$('leave').returnValue='';$('leave').showModal()})
 $('leave').onclose=()=>{if($('leave').returnValue==='yes')load(true)}
 $('mystery').onchange=e=>{prefs.mystery=e.target.checked;sync()}
 for(let b of $('speeds').children)b.onclick=()=>{prefs.pace=+b.dataset.pace;sync()}
@@ -254,6 +268,11 @@ document.addEventListener('webkitfullscreenchange',full)
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||modal()||e.repeat||!stage)return
  if(e.code==='Space'&&document.activeElement.tagName==='BUTTON')return
+ if(mode==='dreidel'){
+  if(e.code==='Escape')classroom.back()
+  if(e.code==='Space'||e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();classroom.action()}
+  return
+ }
  if(singer.active){
   if(e.code==='Space'){e.preventDefault();singer.toggle()}
   if(e.code==='KeyN'&&mode==='done'&&!tour.active)next()
@@ -275,7 +294,9 @@ document.addEventListener('keydown',e=>{
 })
 let pointer
 const cv=$('stage')
+cv.onclick=()=>{if(mode==='dreidel')classroom.tap()}
 cv.onpointerdown=e=>{
+ if(mode==='dreidel')return
  if(pointer||!stage)return
  cv.setPointerCapture(e.pointerId)
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY};stage.dragging=true
@@ -333,6 +354,12 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,1.6)
  last=now
  const run=!modal()&&!document.hidden
+ if(mode==='dreidel'){
+  if(run)life+=dt
+  atmosphere(prefs.calm?0:life,run?dt:0)
+  classroom.frame(stage,dt,run)
+  requestAnimationFrame(frame);return
+ }
  if(tour.active&&!singer.active){
   tour.frame(stage,flakes,burst,W,H,dt,run)
   requestAnimationFrame(frame);return

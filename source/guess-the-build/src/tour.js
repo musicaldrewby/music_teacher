@@ -45,6 +45,14 @@ export function createTour({prefs,singer,back,advance,again,stop,unlock}){
    b.setAttribute('aria-label',k.title+' · Play '+songName)
    b.innerHTML='<svg aria-hidden="true"><use href="#i-music"/></svg><span class="tag"></span>'
    b.querySelector('span').textContent=k.title
+   if(id==='train'){
+    b.classList.add('railSong')
+    const label=document.createElement('span')
+    label.textContent='Train'
+    const engine=document.createElement('span')
+    engine.className='trainHit'
+    b.append(label,engine)
+   }
    b.onclick=()=>song(id)
    b.onpointerdown=()=>{if(id==='train')paused=true}
    b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>paused=false
@@ -86,11 +94,20 @@ export function createTour({prefs,singer,back,advance,again,stop,unlock}){
   $('stage').setAttribute('aria-label','Happy Holidays! All 10 built. Tap any model to play its music.')
  }
  function refresh(points){
-  for(const {id,x,y,w,h} of points){
+  for(const {id,x,y,w,h,station,canTap} of points){
    const b=buttons.get(id)
    if(!b)continue
    const width=Math.max(39,w*.91),height=Math.max(43,h*.93)
    const px=limit(x-width*.5,0,Math.max(0,innerWidth-width)),py=y-height*.43
+   if(id==='train'){
+    const sy=Math.min(station,innerHeight*.844)
+    b.style.top=sy+'px'
+    const hit=b.lastElementChild
+    hit.hidden=!canTap
+    hit.style.width=width+'px';hit.style.height=height+'px'
+    hit.style.transform='translate('+(px-innerWidth*.5)+'px,'+(py-sy)+'px)'
+    continue
+   }
    b.style.width=width+'px';b.style.height=height+'px'
    b.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)'
   }
