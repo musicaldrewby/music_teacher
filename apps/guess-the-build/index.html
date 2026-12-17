@@ -7,7 +7,7 @@
 <title>Guess the Build! • Holiday Edition</title>
 <link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="sets/village.webp" as="image">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=16">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='37' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='3' y='21' width='58' height='36' rx='6' fill='%23e72131'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -22,6 +22,7 @@
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/><rect x="14.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/></symbol>
 <symbol id="i-fast" viewBox="0 0 24 24"><path d="M2.1 5 12 12 2.1 19Zm10.5 0 9.7 7-9.7 7Z" fill="currentColor"/></symbol>
 <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3.5 4.5v6h6M4 10a8.5 8.5 0 1 1 1 6" stroke-width="2.6"/></symbol>
+<symbol id="i-village" viewBox="0 0 28 24"><path d="M1 13 7 7l6 6m-10-2v10h9V11m-5 10v-5h2v5m2-11 7-7 9 9m-4-4V4h2v6m0 1v10H12M16 12h5v4h-5z"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-2-1v10c0 .7-.6 1.3-1.3 1.3H15v-7H9v7H5.3C4.6 21.3 4 20.7 4 20V10"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke-width="3"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4v16l11-8Z" fill="currentColor"/><path d="M19 4v16" stroke-width="3.3"/></symbol>
@@ -39,7 +40,8 @@
  <button class="circle bookButton" id="openBook" aria-label="Songbook" title="Songbook"><svg><use href="#i-book"/></svg><span>Songbook</span></button>
  <div id="gameInfo" hidden>
   <button class="circle" id="back" title="Return to title" aria-label="Return to title"><svg><use href="#i-home"/></svg></button>
-  <div class="counter"><span id="round">Build 1 of 10</span><div id="steps" aria-hidden="true"></div></div>
+  <div class="counter" id="counter"><span id="round">Build 1 of 10</span><div id="steps" aria-hidden="true"></div></div>
+  <button id="visit" class="circle" hidden><svg aria-hidden="true"><use href="#i-village"/></svg><span>Visit village</span></button>
  </div>
  <div class="tools">
   <button class="circle" id="sound" aria-label="Mute sounds" title="Mute sounds"><svg><use href="#i-volume"/></svg></button>
@@ -77,6 +79,22 @@
  <button id="songHint" title="Choose a different song" hidden><svg><use href="#i-book"/></svg><span></span></button>
  <div id="hint"><svg><use href="#i-spin"/></svg>Drag to rotate</div>
 </div>
+<section id="town" hidden aria-label="Holiday village">
+ <div id="villageTitle"><h2>Holiday Village</h2><p>Tap a model to play its music</p></div>
+ <div id="places" role="group" aria-label="Finished builds"></div>
+ <div class="foot" id="tourFoot">
+  <div id="tourActions" class="row">
+   <button id="backFromVillage" class="chunk cool">Back to build</button>
+   <button id="tourNext" class="chunk gold">Next build</button>
+  </div>
+  <button id="skipFinale" hidden class="chunk cool">Skip finale</button>
+  <div id="closing" class="row" hidden>
+   <button id="encore" class="chunk cool"><svg aria-hidden="true"><use href="#i-replay"/></svg>Replay finale</button>
+   <button id="again" class="chunk gold">Play again</button>
+  </div>
+ </div>
+ <span class="srVillage" role="status" id="announcement"></span>
+</section>
 <section id="singalong" hidden aria-label="Sing along">
  <div class="songTop"><h2 id="songTitle"></h2><div id="songTune"></div>
   <div id="movements" role="group" aria-label="Choose a movement" hidden></div>
@@ -156,12 +174,14 @@
    <button id="testBrick" type="button" aria-label="Test brick sound"><svg aria-hidden="true"><use href="#i-play"/></svg>Test</button>
   </div>
  </div>
+ <label class="switch">Mystery Colors<input type="checkbox" id="mystery" aria-describedby="mysteryNote"></label>
+ <p id="mysteryNote">Build with white bricks. Reveal the colors when the last piece clicks in.</p>
  <label class="switch">Shuffle builds<input type="checkbox" id="shuffle"></label>
  <label class="switch">Start music after each reveal<input type="checkbox" id="autoSong"></label>
  <label class="switch">Show listening introductions<input type="checkbox" id="showIntros"></label>
  <label class="switch">Reduce motion<input type="checkbox" id="calm"></label>
  <div class="help"><b>Classroom controls</b>
- <p>Let students call out their guesses. Press <strong>Finish build</strong> to snap the remaining bricks into place. Press <kbd>S</kbd> for music. For the Nutcracker, choose March or Trepak. Music plays while you read. Use <strong>Pause music</strong> for a discussion or <strong>About the music</strong> to read again.</p>
+ <p>Let students call out their guesses. Press <strong>Finish build</strong> to snap the remaining bricks into place. Press <kbd>S</kbd> for music or <kbd>V</kbd> to visit the village after a build. Tap a finished model there to hear its song. For the Nutcracker, choose March or Trepak. Music plays while you read. Use <strong>Pause music</strong> for a discussion or <strong>About the music</strong> to read again.</p>
  <div class="shortcuts"><span><kbd>Space</kbd> Pause</span><span><kbd>F</kbd> Finish</span><span><kbd>N</kbd> Next</span></div>
  </div>
  <form method="dialog"><button class="chunk gold">Done</button></form>
@@ -171,14 +191,8 @@
  <p>Returning to the title resets all ten builds.</p>
  <form method="dialog" class="row"><button class="chunk cool" value="no">Keep playing</button><button class="chunk gold" value="yes">End game</button></form>
 </dialog>
-<dialog id="end" aria-labelledby="endTitle">
- <h2 id="endTitle">All 10 built!</h2>
- <p>You finished every holiday mystery.</p>
- <div id="list"></div>
- <form method="dialog" class="row"><button class="chunk cool" value="title">Title screen</button><button class="chunk gold" value="again">Play again</button></form>
-</dialog>
 <!-- The game includes edited CC0 recordings from Freesound.
 LauraWebdev, Connecting two LEGO Bricks, https://freesound.org/s/257245/
 rioforce, LEGO Double Click 1, https://freesound.org/s/233658/ -->
-<script src="game.js?v=15" defer></script>
+<script src="game.js?v=16" defer></script>
 </body></html>

@@ -52,9 +52,10 @@ export class Software{
   this.rgba.fill(0);this.depth.fill(1e6)
   const key=scene.children.find(l=>l.isDirectionalLight).color
   const tintR=.75+key.r*.25,tintG=.75+key.g*.25,tintB=.75+key.b*.25
-  const pixels=h*camera.projectionMatrix.elements[5]*.5/camera.position.length()
+  const ortho=camera.isOrthographicCamera
+  const pixels=h*camera.projectionMatrix.elements[5]*.5/(ortho?1:camera.position.length())
   for(let root of scene.children){
-   if(!root.isGroup)continue
+   if(!root.visible||!root.isGroup)continue
    for(let mesh of root.children){
     if(!mesh.isInstancedMesh||mesh.count===0)continue
     const g=mesh.geometry, P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index?.array
@@ -73,10 +74,12 @@ export class Software{
       const x=P[q],y=P[q+1],z=P[q+2],depth=m[3]*x+m[7]*y+m[11]*z+m[15]
       points[v]=w*.5*(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/depth)
       points[v+1]=h*.5*(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/depth)
-      points[v+2]=depth
+      points[v+2]=ortho?m[2]*x+m[6]*y+m[10]*z+m[14]:depth
       if(light){points[v+3]=red;points[v+4]=green;points[v+5]=blue;continue}
       const u=N[q],r=N[q+1],t=N[q+2]
-      const nx=(n[0]*u+n[4]*r+n[8]*t)*inv,ny=(n[1]*u+n[5]*r+n[9]*t)*inv,nz=(n[2]*u+n[6]*r+n[10]*t)*inv
+      const w1=n[0]*u+n[4]*r+n[8]*t,w2=n[1]*u+n[5]*r+n[9]*t,w3=n[2]*u+n[6]*r+n[10]*t
+      const mult=ortho?1/(Math.sqrt(w1*w1+w2*w2+w3*w3)||1):inv
+      const nx=w1*mult,ny=w2*mult,nz=w3*mult
       const sun=unit(-.48*nx+.73*ny+.48*nz)
       const fill=unit(.71*nx+.32*ny+.62*nz)
       const spec=unit(-.35*nx+.51*ny+.78*nz)**32*58
@@ -96,6 +99,19 @@ export class Software{
   this.ctx.putImageData(this.frame,0,0)
   const ctx=this.ctx
   ctx.save()
+  if(ortho){
+   ctx.globalCompositeOperation='source-atop'
+   for(const root of scene.children)if(root.visible&&root.isGroup)for(let mesh of root.children){
+    if(!mesh.visible||!mesh.userData.footprint)continue
+    vector.setFromMatrixPosition(mesh.matrixWorld).project(camera)
+    let [sx,sy]=mesh.userData.footprint
+    const r=pixels*sx*.53*root.matrixWorld.getMaxScaleOnAxis()
+    ctx.save();ctx.translate((1+vector.x)*w/2,(1-vector.y)*h/2);ctx.scale(1,.55*sy/sx)
+    const a=ctx.createRadialGradient(0,0,0,0,0,r)
+    a.addColorStop(0,'rgba(16,37,95,.48)');a.addColorStop(1,'rgba(20,55,105,0)')
+    ctx.fillStyle=a;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
+   }
+  }else{
   const center=vector.set(0,0,0).project(camera)
   const centerX=w*.5*(1+center.x),centerY=h*.5*(1-center.y)
   ctx.translate(centerX,centerY)
@@ -106,13 +122,16 @@ export class Software{
   ambient.addColorStop(1,'rgba(4,24,60,0)')
   ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle=ambient;ctx.fillRect(-size,-size,2*size,2*size)
+  }
   ctx.restore()
   ctx.save()
   ctx.globalCompositeOperation='lighter'
-  for(const root of scene.children)if(root.isGroup)for(let sprite of root.children){
+  for(const root of scene.children)if(root.visible&&root.isGroup)for(let sprite of root.children){
    if(!sprite.isSprite||!sprite.visible)continue
    vector.setFromMatrixPosition(sprite.matrixWorld).project(camera)
-   const sx=(1+vector.x)*w/2,sy=(1-vector.y)*h/2,r=pixels*sprite.scale.x*.58
+   const sx=(1+vector.x)*w/2,sy=(1-vector.y)*h/2,r=pixels*sprite.scale.x*.58*root.matrixWorld.getMaxScaleOnAxis()
+   if(!r)continue
+   ctx.globalAlpha=Math.min(1,sprite.material.opacity*(ortho?.9:1.25))
    const light=ctx.createRadialGradient(sx,sy,0,sx,sy,r)
    light.addColorStop(0,'rgba(255,179,41,.57)');light.addColorStop(1,'rgba(255,179,41,0)')
    ctx.fillStyle=light;ctx.fillRect(sx-r,sy-r,r*2,r*2)
@@ -120,10 +139,10 @@ export class Software{
   ctx.restore()
   ctx.save()
   ctx.globalCompositeOperation='destination-over'
-  vector.set(0,-1.37,0).project(camera)
+  vector.set(0,ortho?-2.65:-1.37,0).project(camera)
   const x=(vector.x+1)*w/2,y=(1-vector.y)*h/2
   ctx.translate(x,y);ctx.scale(1,Math.sin(camera.rotation.x*-1)+.13)
-  const radius=this.radius*h*camera.projectionMatrix.elements[5]*.71/camera.position.length()
+  const radius=this.radius*pixels*(ortho?1.21:1.42)
   const shade=ctx.createRadialGradient(0,0,0,0,0,radius)
   shade.addColorStop(0,'rgba(2,14,53,.83)');shade.addColorStop(.66,'rgba(2,14,53,.53)');shade.addColorStop(1,'rgba(2,14,53,0)')
   ctx.fillStyle=shade;ctx.fillRect(-radius,-radius,2*radius,2*radius);ctx.restore()

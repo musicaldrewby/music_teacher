@@ -8,7 +8,7 @@ const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>'
 // The downloaded edition holds its audio in an inert bank. Decode just the
 // selected performance and release that local resource when the song changes.
 let blobs
-function musicURL(file,seconds,revision){
+export function musicURL(file,seconds,revision){
  const embedded=$('music-bank')
  if(!embedded)return 'music/'+file+'?duration='+Math.round(seconds*1000)+(revision?'&v='+revision:'')
  if(!blobs){blobs=JSON.parse(embedded.textContent);embedded.textContent=''}

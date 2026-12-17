@@ -61,7 +61,9 @@ The previous homepage is preserved in branch `backup/arcade-before-app-migration
 
 Students call out guesses as ten 3D models take shape. Press **Finish build** for a quick reveal. Each model leads to a sing-along with timed lyrics or a listening selection with a short introduction that stays open while the music plays.
 
-The files in `apps/guess-the-build/` match the published project at commit `54a9235b421ceb5d556248a96ea7cc6f739e0fb1`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
+Each model has its own celebration. Choose **Mystery Colors** in **Game settings** to build in white and reveal the colors at the end. After a round, choose **Visit village** or press **V**. Tap any completed model to hear its music. After the tenth build, choose **Grand finale** to watch the village light up to a short medley of “I Have a Little Dreidel” and “Jingle Bells.”
+
+The files in `apps/guess-the-build/` match the published project at commit `8beb112b80237bfcec8a9d5b71a29178c17b10ff`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
 
 ## Grand Musical Parade cabinet
 

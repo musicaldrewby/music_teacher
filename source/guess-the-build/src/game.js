@@ -1,10 +1,12 @@
+import {createTour} from './tour.js'
+import {stageSteam} from './winter.js'
 import {createBricks} from './brick-sounds.js'
 import {createSinger} from './sing.js'
 import {movements} from './verses.js'
 import {Stage} from './renderer.js'
 import {home,recipes} from './models.js'
 const $=id=>document.getElementById(id)
-const app=$('app'), settings=$('options'), end=$('end')
+const app=$('app'), settings=$('options')
 const svg=(btn,name)=>$(btn).querySelector('use').setAttribute('href','#i-'+name)
 function title(){
  const layers=[[0,12,'#061a42',19],[0,7,'#092a57',17],[0,6,'#4ba5e2',4],[0,0,'#0f2d52',4],[0,-1,'url(#titleWhite)',0]]
@@ -15,7 +17,7 @@ function title(){
 }
 title()
 const calmQuery=matchMedia('(prefers-reduced-motion:reduce)')
-let prefs={mix:'ensemble',songSpeed:1,autoSong:false,showIntros:true,pace:45,sound:true,brickVolume:75,shuffle:false,calm:calmQuery.matches}
+let prefs={mix:'ensemble',songSpeed:1,autoSong:false,showIntros:true,pace:45,sound:true,brickVolume:75,shuffle:false,mystery:false,calm:calmQuery.matches}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('holiday-mysteries-v1'))||{})}catch{}
 if(!Number.isFinite(prefs.brickVolume)||prefs.brickVolume<0||prefs.brickVolume>100)prefs.brickVolume=75
 function updateBrickControls(){
@@ -33,6 +35,7 @@ function sync(){
  $('autoSong').checked=prefs.autoSong
  $('showIntros').checked=prefs.showIntros
  $('shuffle').checked=prefs.shuffle
+ $('mystery').checked=prefs.mystery
  $('calm').checked=prefs.calm
  svg('sound',prefs.sound?'volume':'mute')
  $('sound').title=prefs.sound?'Mute game effects':'Turn game effects on'
@@ -42,13 +45,42 @@ function sync(){
 sync()
 let stage,mode='home',round=0,kit,order=[],progress=0,fastFrom=0,fastTime=0,fastTravel=1,life=0,reveal=-1,last=performance.now()
 let offer=false
-const singer=createSinger({prefs,save:sync,stage:()=>stage,advance:next,allowNext:()=>mode==='done',preview})
+const earned=new Set()
+let currentBuild
+function quiet(){
+ bricks?.stopCue()
+ tour.halt()
+}
+function restore(){
+ if(currentBuild){
+  kit=recipes[order[round]]();stage.mount(kit);backdrop(kit.setName)
+  currentBuild=null;reveal=8;progress=1;life=8;stage.seated=stage.count
+ }
+ stage.lastView=null
+ renderUI()
+}
+function enterTown(show=false){
+ if(mode!=='done')return
+ offer=false;singer.close();sparks=[]
+ tour.reveal(earned,kit.id,show)
+ last=performance.now()
+}
+const singer=createSinger({prefs,save:sync,stage:()=>stage,advance:next,allowNext:()=>mode==='done'&&!tour.active,preview})
+const tour=createTour({prefs,singer,back:restore,advance:next,again:start,stop:quiet,unlock})
 // On the title screen the Songbook doubles as a standalone sing-along.
 // During a round, keep the class's own finished build to avoid future spoilers.
 let songKits
 function preview(track){
- if(track)bricks?.stopCue()
- if(mode!=='home')return
+ if(track)quiet()
+ if(tour.active){
+  if(track&&!currentBuild)currentBuild=kit
+  if(!track){
+   restore()
+   $('stage').setAttribute('aria-label','Holiday village. Drag to rotate. Tap a model to play its music.')
+   $('round').textContent=earned.size+' of 10 built'
+   return
+  }
+ }else if(mode!=='home')return
  if(!songKits){
   songKits=new Map(recipes.map(fn=>[singer.match(fn().id).slug,fn]))
   for(const [slug,scene] of [['holly','march'],['trepak','march'],['night','sugar-plum'],['ships','sleigh-ride']]){
@@ -63,7 +95,7 @@ function preview(track){
  $('stage').setAttribute('aria-label',(track?kit.title:'A snowman built of toy bricks')+'. Drag to rotate.')
 }
 function sing(track){
- if(mode!=='done'||singer.active)return
+ if(mode!=='done'||singer.active||tour.active)return
  offer=false;sparks=[];singer.open(track||singer.match(kit.id))
 }
 const modal=()=>!!document.querySelector('dialog[open]')
@@ -101,7 +133,7 @@ function renderUI(){
  const intro=mode==='home',done=mode==='done',fast=mode==='fast',pause=mode==='paused'
  vis('cover',intro);vis('intro',intro)
  vis('gameInfo',!intro);vis('controls',!intro);vis('prompt',!intro)
- vis('sing',done);vis('hint',!done);vis('songHint',done)
+ vis('visit',done);vis('sing',done);vis('hint',!done);vis('songHint',done)
  vis('singNext',done)
  if(done){
   const track=singer.match(kit.id)
@@ -117,9 +149,9 @@ function renderUI(){
  $('restart').disabled=fast;$('finish').disabled=fast;$('pause').disabled=fast
  $('finish').lastElementChild.textContent=fast?'Finishing…':'Finish build'
  svg('pause',pause?'play':'pause');$('pause').lastElementChild.textContent=pause?'Resume':'Pause'
- $('next').lastElementChild.textContent=round===order.length-1?'Finish game':'Next build'
+ $('next').lastElementChild.textContent=round===order.length-1?'Grand finale':'Next build'
  $('round').textContent='Build '+(round+1)+' of '+order.length
- $('steps').innerHTML=order.map((_,i)=>'<i class="'+(i===round?'on':i<round?'done':'')+'"></i>').join('')
+ $('steps').innerHTML=order.map((_,i)=>'<i class="'+(i===round&&!done?'on':i<round||i===round&&done?'done':'')+'"></i>').join('')
  $('question').textContent=done?kit.title:pause?'Paused':'What is it?'
  $('stage').setAttribute('aria-label',(intro?'A snowman built of toy bricks':done?kit.title:'Mystery build')+'. Drag to rotate.')
  fitText()
@@ -138,7 +170,8 @@ function shuffle(arr,n=0){
 }
 let sparks=[]
 function load(isTitle=false){
- offer=false;singer.close()
+ offer=false;singer.close();tour.close();currentBuild=null
+ if(isTitle)earned.clear()
  kit=isTitle?home():recipes[order[round]]()
  mode=isTitle?'home':'play'
  life=0;progress=isTitle?1:0;reveal=-1;sparks=[];bricks?.reset()
@@ -149,7 +182,7 @@ function load(isTitle=false){
  renderUI()
 }
 function start(){
- unlock();round=0;order=recipes.map((_,i)=>i)
+ unlock();earned.clear();round=0;order=recipes.map((_,i)=>i)
  if(prefs.shuffle)shuffle(order)
  load()
  bricks?.start()
@@ -165,14 +198,10 @@ function finish(){
 function next(){
  if(mode!=='done')return
  offer=false;singer.close()
- if(round===order.length-1){
-  $('list').replaceChildren(...order.map((j,i)=>{
-   const item=document.createElement('span')
-   item.innerHTML='<b>'+(i+1)+'</b>'+recipes[j]().title;return item
-  }))
-  end.returnValue='';end.showModal();bricks?.complete(0)
- }else{round++;load()}
+ if(round===order.length-1)enterTown(true)
+ else{round++;load()}
 }
+key('visit',()=>enterTown())
 key('sing',sing);key('start',start);key('pause',pause);key('finish',finish);key('next',next)
 key('songHint',()=>{
  if(kit.id==='nutcracker')sing(movements[1])
@@ -180,9 +209,9 @@ key('songHint',()=>{
 })
 key('restart',()=>load())
 key('sound',()=>{
- prefs.sound=!prefs.sound;sync();unlock()
+ prefs.sound=!prefs.sound;sync();unlock();tour.audioOn()
  if(audio)output.gain.setTargetAtTime(prefs.sound?1:0,audio.currentTime,.004)
- if(prefs.sound)bricks?.preview()
+ if(prefs.sound&&!tour.showing)bricks?.preview()
  else bricks?.stopCue()
 })
 function testBrick(){
@@ -195,7 +224,7 @@ $('brickVolume').onchange=()=>{sync();testBrick()}
 key('settings',()=>settings.showModal())
 key('back',()=>{$('leave').returnValue='';$('leave').showModal()})
 $('leave').onclose=()=>{if($('leave').returnValue==='yes')load(true)}
-end.onclose=()=>{if(end.returnValue==='again')start();else if(end.returnValue==='title')load(true)}
+$('mystery').onchange=e=>{prefs.mystery=e.target.checked;sync()}
 for(let b of $('speeds').children)b.onclick=()=>{prefs.pace=+b.dataset.pace;sync()}
 $('shuffle').onchange=e=>{
  prefs.shuffle=e.target.checked;sync()
@@ -227,10 +256,17 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&document.activeElement.tagName==='BUTTON')return
  if(singer.active){
   if(e.code==='Space'){e.preventDefault();singer.toggle()}
-  if(e.code==='KeyN'&&mode==='done')next()
+  if(e.code==='KeyN'&&mode==='done'&&!tour.active)next()
   if(e.code==='Escape')singer.close()
   return
  }
+ if(tour.active){
+  if(e.code==='Escape'||e.code==='KeyV')tour.back()
+  else if(e.code==='KeyN')tour.next()
+  else if(e.code==='ArrowLeft'||e.code==='ArrowRight')tour.turn(e.code==='ArrowRight'?.16:-.16,0)
+  return
+ }
+ if(e.code==='KeyV'&&mode==='done')enterTown()
  if(e.code==='KeyS')sing()
  if(e.code==='Space'){e.preventDefault();if(mode==='home')start();else pause()}
  if(e.code==='KeyF')finish()
@@ -246,12 +282,16 @@ cv.onpointerdown=e=>{
 }
 cv.onpointermove=e=>{
  if(!pointer||e.pointerId!==pointer.id)return
+ if(tour.active&&!singer.active){
+  tour.turn((pointer.x-e.clientX)*2/stage.w,(e.clientY-pointer.y)*.0024)
+  pointer.x=e.clientX;pointer.y=e.clientY;return
+ }
  stage.yaw+=(e.clientX-pointer.x)*5/Math.min(stage.w,stage.h)
  stage.tip=clamp(stage.tip+(e.clientY-pointer.y)*.0023,-.15,.26)
  pointer.x=e.clientX;pointer.y=e.clientY
 }
 cv.onlostpointercapture=()=>{pointer=null;stage.dragging=false;stage.lastTouch=life}
-cv.ondblclick=()=>{stage.yaw=0;stage.tip=0}
+cv.ondblclick=()=>{if(tour.active&&!singer.active)tour.resetView();stage.yaw=0;stage.tip=0}
 const flakes=$('flakes').getContext('2d'), burst=$('burst').getContext('2d')
 const drift=Array.from({length:192},()=>[Math.random(),Math.random(),Math.random(),Math.random()*7])
 let W,H
@@ -293,6 +333,10 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,1.6)
  last=now
  const run=!modal()&&!document.hidden
+ if(tour.active&&!singer.active){
+  tour.frame(stage,flakes,burst,W,H,dt,run)
+  requestAnimationFrame(frame);return
+ }
  const rapid=mode==='fast'
  const building=run&&(mode==='play'||rapid)
  const seated=stage.seated
@@ -304,26 +348,30 @@ function frame(now){
    fastTime+=dt;progress=fastFrom+(1-fastFrom)*Math.min(1,fastTime/(.33+1.16*(1-fastFrom)))
   }
   if(building&&progress>=1-1e-8){
-   progress=1;reveal=0;mode='done';offer=prefs.autoSong;celebrate();renderUI()
+   progress=1;reveal=0;mode='done';earned.add(kit.id);offer=prefs.autoSong;celebrate();renderUI()
   }
   if((mode==='done'||mode==='home'&&singer.active)&&before===1)reveal+=dt
  }
  $('built').style.transform='scaleX('+progress+')'
  $('buildBar').setAttribute('aria-valuenow',Math.floor(progress*100))
  if(singer.active)offer=false
- if(offer&&run&&mode==='done'&&reveal>=2.1)sing()
+ if(offer&&run&&mode==='done'&&reveal>=(prefs.calm?2.1:kit.id==='train'?5.35:4.95))sing()
  if(singer.active)singer.paint()
  const travel=Math.max(1,stage.count*.62/prefs.pace)
  const fast=mode==='fast'?{start:fastFrom,travel:fastTravel,done:(progress-fastFrom)/(1-fastFrom)}:null
  atmosphere(prefs.calm?0:life,run?dt:0)
- stage.update(life,{progress,reveal,travel,fast,active:singer.active?'song':mode},dt,prefs.calm)
+ stage.update(life,{progress,reveal,travel,fast,mystery:prefs.mystery,active:singer.active?'song':mode},dt,prefs.calm)
+ if(!prefs.calm&&mode==='done'&&!singer.active&&reveal>=0)stageSteam(burst,W,H,reveal,stage)
  if(building){
   if(stage.seated>seated)bricks?.land(stage.figure,seated,stage.seated,rapid,stage.root.rotation.y,kit.r)
-  if(mode==='done')bricks?.complete()
+  if(mode==='done'){
+   bricks?.celebrate(kit.id,prefs.calm)
+   if(kit.id==='train')tour.toot()
+  }
  }
  requestAnimationFrame(frame)
 }
-document.addEventListener('visibilitychange',()=>{last=performance.now()})
+document.addEventListener('visibilitychange',()=>{last=performance.now();tour.visible()})
 window.addEventListener('resize',resize)
 document.fonts.ready.then(()=>{fitText();singer.fit()})
 function init(){

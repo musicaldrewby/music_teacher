@@ -346,3 +346,55 @@ html.calm *,html.calm *:before{animation:none!important;transition:none!importan
  .guidePlay{margin-top:.88em}
  .guideBody p{line-height:1.26}
 }
+
+/* Class village */
+#gameInfo{position:relative}
+#visit{position:absolute;left:0;top:calc(100% + 12px);gap:.48em;width:auto;aspect-ratio:auto;height:clamp(40px,5.8vh,59px);padding-inline:.98em;border-radius:40px;font-size:clamp(16px,2.26vh,23px);color:#fff8df;background:linear-gradient(#11847e,#004854);border:2px solid #92f6e5;box-shadow:0 3px #032644,0 6px 9px #05153366}
+#visit svg{width:1.46em;height:1.28em;stroke-width:1.9}
+#mysteryNote{font:600 15px/1.4 system-ui;color:#385270;margin:.04em 2em .72em 0}
+#town{position:absolute;inset:0;pointer-events:none}
+#town button{pointer-events:auto}
+#villageTitle{text-align:center;position:absolute;top:2.9%;width:100%;text-shadow:0 2px 3px #071843}
+#villageTitle h2{color:#ffe060;font-size:clamp(32px,min(6.9vh,6.2vw),86px);line-height:1.1;letter-spacing:.01em;-webkit-text-stroke:.12em #0a2051;paint-order:stroke fill;text-shadow:0 .079em #092049,0 .115em #0f3476}
+#villageTitle p{margin:.58em auto 0;color:#fff;font-size:clamp(16px,2.2vh,24px)}
+#tourFoot{bottom:3.5%;--size:clamp(48px,min(7.3vh,10.8vw),77px)}
+#tourFoot .chunk{font-size:clamp(18px,min(3.05vh,4.5vw),33px);padding-inline:1.13em}
+#places{position:absolute;inset:0}
+.siteSong{display:flex;align-items:flex-end;justify-content:center;position:absolute;top:0;left:0;padding:0;background:none;outline-offset:0;transition:none;transform-origin:center bottom;touch-action:manipulation}
+.siteSong svg{color:#122e59;background:linear-gradient(#fff38a,#ffc418);border:2px solid #fff9c7;outline:1.7px solid #112e62;box-shadow:0 .18em 0 #0b2d60,0 4px 9px #05163866;width:clamp(24px,3.63vh,41px);height:auto;aspect-ratio:1;padding:4px;border-radius:50%;transition:scale .15s}
+.siteSong:focus-visible{outline:none}
+.siteSong:focus-visible svg,.siteSong:hover svg{scale:1.19;background:white;outline-color:#0fbeff}
+.siteSong .tag{display:none;position:absolute;bottom:100%;text-align:center;background:#0a224beb;border:1px solid #d8efff8c;color:white;border-radius:1em;padding:.3em .8em;text-shadow:none;line-height:1.3;font-size:clamp(14px,1.9vh,23px);max-width:31vw;white-space:normal;pointer-events:none}
+.siteSong:hover,.siteSong:focus-visible{z-index:2}
+.siteSong:focus-visible .tag{display:block}
+@media(hover:hover){.siteSong:hover .tag{display:block}}
+.srVillage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.singing #town,[data-tour] #controls,[data-tour] #prompt,[data-tour] #visit,[data-tour=show] #villageTitle,[data-tour=show] #places,[data-tour=show] #settings,[data-tour=show] #gameInfo{display:none!important}
+[data-tour]:not(.singing) #stage{cursor:grab}
+[data-tour=show] #stage{pointer-events:none}
+[data-tour=show] header{inset:auto var(--pad) 3.5%}
+@media(max-width:490px){
+ [data-tour=show] #tourFoot{align-items:flex-start;bottom:3.5%;left:var(--pad);width:auto}
+}
+@media(max-aspect-ratio:11/10),(max-width:780px) and (min-height:520px){
+ #villageTitle{top:13%}
+ #villageTitle h2{font-size:clamp(32px,7.4vw,56px)}
+ #tourFoot{bottom:6%}
+ #visit{top:calc(100% + 8px);font-size:15px;height:38px;padding-inline:.8em}
+}
+@media(max-width:700px) and (min-height:520px){
+ [data-mode=done] #counter{display:none}
+ #visit{position:relative;top:auto}
+ #tourFoot .chunk{padding-inline:.74em;font-size:clamp(16px,4.55vw,20px)}
+ #tourFoot .row{gap:9px}
+ .siteSong svg{width:24px;padding:3px}
+}
+@media(max-height:540px){
+ #visit{position:relative;top:auto;height:38px;padding-inline:.75em;font-size:15px}
+ [data-mode=done] #counter{display:none}
+ #villageTitle h2{font-size:7.8vh}
+ #villageTitle p{font-size:14px;margin-top:.25em}
+ #tourFoot{--size:39px;bottom:3.1%}
+ #tourFoot .chunk{font-size:16px}
+ .siteSong svg{width:21px;padding:2px}
+}

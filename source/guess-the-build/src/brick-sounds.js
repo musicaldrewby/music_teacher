@@ -30,6 +30,7 @@ export function createBricks(ctx,output,prefs,random=Math.random){
  const bell=unpack(ctx,finishBell)
  const pour=unpack(ctx,brickPour)
  let cue=null
+ const flourishes=new Set()
  function playCue(buffer,delay,volume){
   if(!prefs.sound||!volume||cue?.src.buffer===buffer)return
   stopCue()
@@ -43,6 +44,11 @@ export function createBricks(ctx,output,prefs,random=Math.random){
  }
  // Fade a recording quickly if the teacher starts music or changes builds.
  function stopCue(){
+  for(const {src,gain} of flourishes){
+   gain.gain.setTargetAtTime(0,ctx.currentTime,.012)
+   src.stop(ctx.currentTime+.047)
+  }
+  flourishes.clear()
   if(!cue)return
   const {src,gain}=cue
   cue=null
@@ -88,6 +94,41 @@ export function createBricks(ctx,output,prefs,random=Math.random){
  }
  return {
   land,stopCue,
+  // Choreograph the recorded contacts and jingles on the audio clock.
+  celebrate(id,still){
+   stopCue()
+   if(!prefs.sound)return
+   if(still){playCue(bell,.05,.77);return}
+   const play=(buf,at,volume,rate=1)=>{
+    const src=ctx.createBufferSource(),gain=ctx.createGain()
+    src.buffer=buf;src.playbackRate.value=rate
+    gain.gain.value=volume;src.connect(gain).connect(output)
+    const event={src,gain};flourishes.add(event)
+    src.onended=()=>flourishes.delete(event)
+    src.start(ctx.currentTime+at)
+   }
+   const click=(t,i,speed=.9,amp=.58)=>play(bank[i],t,amp*prefs.brickVolume/100,speed)
+   if(id==='tree'||id==='house'||id==='menorah'){
+    const times=id==='tree'?[.2,.8,1.35,1.92,2.58]:id==='house'?[.32,1.02]:[.09,.46,.77,1.08,1.39,1.7,2.01,2.32,2.63]
+    times.forEach((t,i)=>click(t,i%4,.9+i*.056,.29))
+    play(bell,times.at(-1),.84,id==='house'?.97:1.06)
+   }else if(id==='dreidel'){
+    for(let i=0;i<23;i++)click(.1+.038*i+.005*i*i,i%4,1.17-i*.021,.14+i*.012)
+    click(3.6,12,.71,.87);play(bell,3.75,.52)
+   }else if(id==='nutcracker'||id==='deer'){
+    const beats=id==='nutcracker'?[.41,1.77,2.06,2.48,2.91,3.35,3.77,4.2]:[.34,.92,1.69,2.14,2.59,3.05,3.48,3.96]
+    beats.forEach((t,i)=>{click(t,8+i%4,.69,.7);click(t+.072,i%4,.85,.43)})
+    play(bell,id==='deer'?1.37:.09,.63)
+   }else if(id==='train'){
+    for(let i=0;i<14;i++){const t=.66+i*.272;click(t,6,.74,.43);click(t+.087,3,.91,.31)}
+   }else if(id==='sleigh'){
+    play(bell,.12,.83);play(bell,1.43,.68,1.09);play(bell,2.78,.78,.94)
+    click(4.65,12)
+   }else{
+    play(bell,.17,.76)
+    for(let i=0;i<3;i++){const t=.38+.46*i+(id==='santa'?.41:0);click(t,i,1.14);click(t+1.65,i+4,.83)}
+   }
+  },
   start(){playCue(pour,0,prefs.brickVolume/100)},
   complete(delay=.065){playCue(bell,delay,1)},
   reset(){nextHit=0;stopCue()},

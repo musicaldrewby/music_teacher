@@ -82,7 +82,7 @@ export class Kit {
  }
  set(fn){this.group='scenery';fn();this.group='figure'}
 }
-function gift(k,x,z,w,c,ribbon,y=0){
+export function gift(k,x,z,w,c,ribbon,y=0){
  const h=w*.72
  k.brick(x,y,z,w,h,w,c,false)
  k.brick(x,y+h,z,w+.12,.45,w+.12,c,true)
@@ -512,6 +512,10 @@ function cottage(){
  for(let z=-4;z<=4;z+=2)k.ball(0,13.51,z,.53,sweets[(z+4)/2])
  for(let j=0;j<11;j++)k.dot(j-5,7.24,5.01,.34,sweets[j%6],.28)
  sweet(k,0,9.49,4.03,1.49,'red')
+ // Brick flue at the back of the roof.
+ k.brick(2.45,10.27,-2.5,1.72,3.05,1.8,'ginger',false)
+ k.tile(2.45,13.32,-2.5,2.12,.44,2.12,'white')
+ k.tile(2.45,13.76,-2.5,1.41,.08,1.41,'bark')
  return k
 }
 function deer(){

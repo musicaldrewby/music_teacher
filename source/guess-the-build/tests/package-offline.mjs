@@ -10,7 +10,7 @@ let css=file('style.css').replace(/url\((fonts\/[a-z]+\.woff2)\)/g,(_,path)=>'ur
 let main=fs.readFileSync('src/game.js','utf8').replace("const picture=name=>'sets/'+name+'.webp'",'const scenes='+JSON.stringify(scenes)+';const picture=name=>scenes[name];$("scene").style.backgroundImage=\'url("\'+scenes.village+\'")\'')
 let bundle=buildSync({stdin:{contents:main,resolveDir:process.cwd()+'/src'},minify:true,bundle:true,write:false}).outputFiles[0].text
 const clips=Object.fromEntries(fs.readdirSync('dist/music').filter(x=>x.endsWith('.mp3')).map(x=>[x,fs.readFileSync('dist/music/'+x).toString('base64')]))
-const expected=[...originals.flatMap(s=>[s.slug+'.mp3',s.slug+'-ensemble.mp3']),...instrumentals.map(s=>s.slug+'.mp3')]
+const expected=['finale.mp3','toot.mp3',...originals.flatMap(s=>[s.slug+'.mp3',s.slug+'-ensemble.mp3']),...instrumentals.map(s=>s.slug+'.mp3')]
 assert.deepEqual(Object.keys(clips).sort(),expected.sort())
 let notices=['three-license.txt','fonts/lilita-one-license.txt','fonts/nunito-license.txt','fonts/hebrew-license.txt'].map(file).join('\n')
 let html=file('index.html').replace(/^<link rel="preload".*$/gm,'').replace(/<link rel="stylesheet" href="style\.css\?v=\d+">/,()=>'<style>'+css+'</style>').replace(/<script src="game\.js\?v=\d+" defer><\/script>/,()=>'<script type="application/json" id="music-bank">'+JSON.stringify(clips)+'</script><script>'+bundle+'</script>\n<script type="text/plain" id="licenses">'+notices+'</script>')
