@@ -7,7 +7,7 @@
 <title>Guess the Build! • Holiday Edition</title>
 <link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="sets/village.webp" as="image">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='37' y='12' width='17' height='13' rx='4' fill='%23ff7f59'/%3E%3Crect x='3' y='21' width='58' height='36' rx='6' fill='%23e72131'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -47,6 +47,7 @@
   <button id="visit" class="circle" hidden><svg aria-hidden="true"><use href="#i-village"/></svg><span>Visit village</span></button>
  </div>
  <div class="tools">
+  <button id="endTeams" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3M4 4q4-3 9 0t8-1v11q-3 3-8 1t-9 0"/></svg>End game</button>
   <button class="circle" id="sound" aria-label="Mute sounds" title="Mute sounds"><svg><use href="#i-volume"/></svg></button>
   <button class="circle" id="dreidelHelp" hidden title="How to play" aria-label="How to play">?</button>
   <button class="circle" id="settings" aria-label="Game settings" title="Game settings"><svg><use href="#i-gear"/></svg></button>
@@ -77,8 +78,9 @@
  <div class="turnHead" aria-live="polite" aria-atomic="true">
   <h2 id="spinningName"></h2><div id="spinningAction"></div>
  </div>
+ <div id="teamPlaces" aria-label="Team scores" role="list" hidden></div>
  <div class="coinPile" id="potSide">
-  <span>Class pot</span><div class="coinArt" aria-hidden="true"></div><strong id="potCount"></strong>
+  <span id="potLabel">Class pot</span><div class="coinArt" aria-hidden="true"></div><strong id="potCount"></strong>
  </div>
  <div class="coinPile" id="handSide">
   <span id="handLabel">Your coins</span><div class="coinArt" aria-hidden="true"></div><strong id="handCount"></strong>
@@ -185,8 +187,29 @@
 <dialog id="classSetup" aria-labelledby="setupTitle">
  <form method="dialog"><button class="x" aria-label="Close setup"><svg><use href="#i-close"/></svg></button></form>
  <h2 id="setupTitle">Play Dreidel</h2>
- <p class="setupNote">One spin for every student</p>
  <form id="classForm" autocomplete="off">
+  <div class="choices" id="classMode" role="group" aria-label="Play mode">
+   <button id="teamMode" type="button" aria-pressed="true">Teams</button>
+   <button id="individualMode" type="button" aria-pressed="false">Individual</button>
+  </div>
+  <div id="teamSetup">
+   <fieldset id="teamCount"><legend>Number of teams</legend>
+    <div class="choices">
+     <button type="button" aria-pressed="false">2</button><button type="button" aria-pressed="false">3</button>
+     <button type="button" aria-pressed="true">4</button><button type="button" aria-pressed="false">5</button>
+     <button type="button" aria-pressed="false">6</button>
+    </div>
+   </fieldset>
+   <label for="rounds">Rounds</label>
+   <div class="stepper">
+    <button type="button" id="fewerRounds" aria-label="One fewer round">−</button>
+    <input id="rounds" type="number" min="1" max="30" required value="6" inputmode="numeric">
+    <button type="button" id="moreRounds" aria-label="One more round">+</button>
+   </div>
+   <p class="setupNote" id="spinTotal" role="status"></p>
+  </div>
+  <div id="individualSetup" hidden>
+  <p class="setupNote">One spin for every student</p>
   <label for="classSize">How many students?</label>
   <div class="stepper">
    <button type="button" id="less" aria-label="One fewer student">−</button>
@@ -198,6 +221,7 @@
    <textarea id="classNames" rows="3" autocapitalize="words" spellcheck="false" maxlength="3600"></textarea>
    <small>Names stay on this screen and clear when you exit the game.</small>
   </details>
+  </div>
   <fieldset><legend>Choose your pieces</legend>
    <div class="choices" id="tokenChoice">
     <button type="button" id="goldPiece" aria-pressed="true"><span class="gelt"></span>Gold coins</button>
@@ -205,7 +229,7 @@
    </div>
   </fieldset>
   <p id="classError" role="alert" hidden></p>
-  <button type="submit" class="chunk gold" id="startClass"><svg><use href="#i-play"/></svg>Start round</button>
+  <button type="submit" class="chunk gold" id="startClass"><svg><use href="#i-play"/></svg><span>Start game</span></button>
  </form>
  <button class="howLink" id="learnDreidel">How to play</button>
 </dialog>
@@ -214,18 +238,38 @@
  <h2 id="rulesTitle">How to play</h2>
  <p>A dreidel is a four-sided spinning top. The letter facing up tells you what to do.</p>
  <div id="ruleLetters"></div>
- <p>Each player starts with 10 pieces and puts one in the pot. Take turns spinning. When you take half, round up.</p>
+ <p id="openingRule"></p>
  <p>If the pot is empty, everyone puts in one before the next turn. The class jar helps anyone who runs out.</p>
- <p>Everyone spins once. Whoever has the most pieces wins. Ties count!</p>
+ <p id="endingRule"></p>
  <form method="dialog"><button class="chunk gold">Got it</button></form>
 </dialog>
 <dialog id="studentList" aria-labelledby="listTitle">
  <form method="dialog"><button class="x" aria-label="Close scores"><svg><use href="#i-close"/></svg></button></form>
+ <div id="winnerScene" aria-hidden="true" hidden>
+  <svg viewBox="0 0 170 116" width="170" height="116">
+   <defs><linearGradient id="cupFill"><stop stop-color="#ffaf12"/><stop offset=".42" stop-color="#fff38a"/><stop offset=".76" stop-color="#ffc522"/><stop offset="1" stop-color="#ea7802"/></linearGradient></defs>
+   <g stroke="#994913" stroke-width="3.2" stroke-linejoin="round" fill="url(#cupFill)">
+    <path d="M51 24H21v10q0 32 42 35l-4-10Q33 56 33 35h18Zm68 0h30v10q0 32-42 35l4-10q26-3 26-24h-18Z" fill-rule="evenodd"/>
+    <path d="M78 73h14v15l12 8H66l12-8Z"/>
+    <path d="M46 20h78v27h-7v13h-9v10H96v7H74v-7H62V60h-9V47h-7Z"/>
+    <path d="M52 15V7h16v8m9 0V7h16v8m9 0V7h16v8"/>
+    <rect x="42" y="14" width="86" height="10" rx="3"/>
+    <rect x="54" y="94" width="62" height="15" rx="3" fill="#162e5d" stroke="#081b3e"/>
+    <rect x="65" y="98" width="40" height="6" rx="2" stroke="none"/>
+    <path d="m85 28 5.5 11 12 2-9 8 2 12-10.5-5.5L74 61l2-12-9-8 12-2Z" fill="#fff7af" stroke="#bd6b0c" stroke-width="2.5"/>
+   </g>
+  </svg>
+ </div>
  <h2 id="listTitle">Turn order</h2>
  <p id="listIntro"></p>
  <ol id="classScores"></ol>
  <div class="row" id="newRound" hidden><button class="chunk cool" id="classHome">Title screen</button><button class="chunk gold" id="repeatClass">Play again</button></div>
  <form method="dialog" id="closeList"><button class="chunk gold">Back to game</button></form>
+</dialog>
+<dialog id="finishTeams" aria-labelledby="finishTitle">
+ <h2 id="finishTitle">End the game?</h2>
+ <p id="finishNote"></p>
+ <form method="dialog" class="row"><button class="chunk cool" value="no">Keep playing</button><button class="chunk gold" value="yes">See results</button></form>
 </dialog>
 <dialog id="exitClass" aria-labelledby="exitClassTitle">
  <h2 id="exitClassTitle">End this round?</h2>
@@ -265,5 +309,5 @@
 <!-- The game includes edited CC0 recordings from Freesound.
 LauraWebdev, Connecting two LEGO Bricks, https://freesound.org/s/257245/
 rioforce, LEGO Double Click 1, https://freesound.org/s/233658/ -->
-<script src="game.js?v=17" defer></script>
+<script src="game.js?v=18" defer></script>
 </body></html>

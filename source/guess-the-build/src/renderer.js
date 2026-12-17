@@ -224,10 +224,12 @@ export class Stage{
   const landing=(!still||display.table)&&display.active==='done'&&k.id==='dreidel'?.365*smooth((display.reveal-2.35)/1.35):0
   const aspect=this.w/this.h
   const portrait=aspect<=.85
-  const tableSpan=portrait?Math.max(49.8,k.r*2.4/aspect):Math.max(aspect<=1.2?41:35.5,k.r*3.61/aspect)
+  const tableSpan=display.teams?Math.max(44.5,43/aspect):portrait?Math.max(49.8,k.r*2.4/aspect):Math.max(aspect<=1.2?41:35.5,k.r*3.61/aspect)
   const span=display.table?tableSpan:this.span
-  const offset=display.table?(portrait?-.148:aspect<=1.2?-.073:-.096)-landing*.079:this.offset
+  const offset=display.teams?(portrait?-.115:aspect<=1.2?-.106:-.151)-landing*.052:display.table?(portrait?-.148:aspect<=1.2?-.073:-.096)-landing*.079:this.offset
   const dist=zoom*span/(2*Math.tan(camera.fov*pi/360)),focus=this.focus*zoom,angle=k.pitch+this.tip+landing
+  // On tall phones the whole board can be more than 200 units from the camera.
+  camera.far=Math.max(200,dist+k.h+k.r*2)
   camera.position.set(0,focus+Math.sin(angle)*dist,Math.cos(angle)*dist)
   camera.lookAt(0,focus,0)
   camera.setViewOffset(this.w,this.h,0,-(offset-(1-zoom)*.18-Math.max(this.tip,0)*.157)*this.h,this.w,this.h)

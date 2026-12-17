@@ -79,7 +79,11 @@ const classroom=createClassroom({
  },
  exit:()=>load(true),
  sound(){unlock();bricks?.celebrate('dreidel',prefs.calm,1.48)},
- stop:quiet
+ cheer(final){
+  if(final){unlock();bricks?.complete(.04)}
+  else celebrate()
+ },
+ stop(){quiet();sparks=[]}
 })
 // On the title screen the Songbook doubles as a standalone sing-along.
 // During a round, keep the class's own finished build to avoid future spoilers.

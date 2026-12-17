@@ -52,3 +52,52 @@ for(let n=2;n<=capacity;n++)for(let seed=0;seed<16;seed++){
  if(!seed)assert.equal(game.leaders.length,n)
 }
 console.log('All four face normals match their payouts. Every student spun once in 944 class rotations, including ties and jar refills.')
+
+for(const args of [[1,6],[7,6],[2.5,1],[2,0],[2,31],[2,1.25]]){
+ assert.throws(()=>ClassRound.teams(...args))
+}
+const def=ClassRound.teams()
+assert.equal(def.totalTurns,24)
+assert.deepEqual(def.players.map(p=>p.name),['Red Team','Blue Team','Green Team','Yellow Team'])
+assert.deepEqual(def.players.map(p=>p.coins),[9,9,9,9])
+assert.equal(def.pot,4)
+let rotations=0
+for(let n=2;n<=6;n++)for(let limit=1;limit<=30;limit++)for(let seed=0;seed<7;seed++){
+ const game=ClassRound.teams(n,limit)
+ for(let i=0;i<n*limit;i++){
+  const which=seed<4?seed:(seed+i*3)%4
+  assert.equal(game.index,i%n)
+  assert.equal(game.roundNumber,1+Math.floor(i/n))
+  assert.equal(game.current.result,null)
+  assert.equal(game.current.spins,game.roundNumber-1)
+  assert.equal(game.next,i+1===game.totalTurns?undefined:game.players[(i+1)%n])
+  assert(game.spin(()=>(which+.5)/4))
+  assert.equal(game.spin(),false)
+  const result=game.land()
+  assert.equal(result.letter,faces[which].letter)
+  assert.equal(game.land(),undefined)
+  const balances=game.players.map(p=>p.coins)
+  const refill=game.pot===0&&!!game.next
+  game.advance()
+  assert.deepEqual(game.players.map(p=>p.coins),balances.map(v=>refill?Math.max(0,v-1):v))
+  assert.equal(game.players.reduce((a,p)=>a+p.coins,game.pot),n*10+game.jar)
+  assert.equal(game.spins,i+1)
+ }
+ assert.equal(game.phase,'complete')
+ assert(game.players.every(p=>p.spins===limit))
+ assert.equal(game.spin(),false)
+ if(seed===0)assert.equal(game.leaders.length,n)
+ rotations++
+}
+for(const phase of ['ready','spinning','landed']){
+ const early=ClassRound.teams()
+ if(phase!=='ready')early.spin(()=>.31)
+ if(phase==='landed')early.land()
+ early.finish();early.finish();early.advance()
+ assert.equal(early.phase,'complete')
+ assert.equal(early.spins,phase==='ready'?0:1)
+ assert.equal(early.current.coins,phase==='ready'?9:13)
+ assert.equal(early.next,undefined)
+ assert.equal(early.spin(),false)
+}
+console.log('Passed '+rotations+' team games including all round limits, payouts, turn order, tie scores and stopping mid-spin.')

@@ -63,9 +63,9 @@ Students call out guesses as ten 3D models take shape. Press **Finish build** fo
 
 Each model has its own celebration. Choose **Mystery Colors** in **Game settings** to build in white and reveal the colors at the end. After a round, choose **Visit village** or press **V**. Tap any completed model to hear its music. After the tenth build, choose **Grand finale** to watch the village light up to a short medley of “I Have a Little Dreidel” and “Jingle Bells.”
 
-Choose **Play Dreidel** on the title screen for a whole-class round. Enter 2–60 students or paste first names in turn order. Choose gold coins or chocolate gelt. Each student gets one spin. Use **Next player** to pass the turn and the people button to check scores. Names stay in memory for the current game and clear on exit.
+Choose **Play Dreidel** on the title screen. **Teams** starts with four teams and six rounds for 24 spins. Choose 2–6 teams, 1–30 rounds, and gold coins or chocolate gelt. Have a new student spin for each team every round. Choose **End game** to see results early. **Individual** supports 2–60 students with one spin each and optional first names. Names clear on exit.
 
-The files in `apps/guess-the-build/` match the published project at commit `2c8d51ac11d3dda4be5b9107c390d280233f6fc5`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
+The files in `apps/guess-the-build/` match the published project at commit `cffc6880c59619d9b5d6e3510d61dbf1ef9d0ecb`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
 
 ## Grand Musical Parade cabinet
 

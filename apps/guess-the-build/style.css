@@ -538,3 +538,151 @@ html.calm *,html.calm *:before{animation:none!important;transition:none!importan
  #ruleLetters .faceTile{font-size:17px}
  #newRound .chunk{padding-inline:.62em;font-size:17px}
 }
+
+/* Team dreidel */
+#classMode{margin:1em auto 1.1em;padding:4px;gap:4px;background:#dceaff;border-radius:17px}
+#classMode button{background:transparent;border-color:transparent;color:#244873;padding:8px 4px}
+#classMode [aria-pressed=true],#teamCount [aria-pressed=true]{background:linear-gradient(#2662b4,#134287);border-color:#1d4d91;color:white;box-shadow:0 3px 4px #102f601f}
+#classForm #teamCount{margin:.38em 0 .8em}
+#teamCount button{font:normal 24px Lilita,system-ui;padding:7px}
+#rounds{appearance:textfield;width:5ch;font:normal 28px Lilita,system-ui;text-align:center;border:2px solid #c4d6eb;border-radius:13px;height:48px;cursor:text;color:var(--ink);background:white}
+#rounds::-webkit-inner-spin-button,#rounds::-webkit-outer-spin-button{-webkit-appearance:none}
+#teamSetup .stepper{margin-bottom:.42em}
+#spinTotal{font-size:clamp(14px,3.65vw,17px);margin:0 auto}
+#classSetup .setupNote{line-height:1.24}
+#finishTeams p{font-size:18px;line-height:1.4}
+#finishTeams .row{gap:.62em}
+#finishTeams .chunk{font-size:clamp(16px,4vw,21px)}
+#endTeams{height:calc(var(--tool)*.91);padding:0 .92em;gap:.38em;border-radius:100px;background:#132f60d9;color:white;border:1.6px solid #93b9ff8f;box-shadow:0 3px 0 #0113349c;font-size:clamp(15px,2.2vh,23px)}
+#endTeams svg{width:1.12em;height:1.12em}
+#endTeams:hover{background:#922137}
+#app.teamGame .land:after{background:linear-gradient(#031333bd 0%,#0a224957 36%,#06163378 62%,#041334e3 96%),linear-gradient(90deg,#00163952,transparent 34%,transparent 66%,#00163952)}
+.teamGame #counter{white-space:nowrap}
+.teamGame #spinningName{color:#fffaf0}
+.teamGame [data-phase=landed] #spinningName{color:#ffdf49}
+.teamGame #dreidelBoard.gimel #spinningName{color:#fff288;text-shadow:0 .068em #d3620b,0 .123em #772c0c,0 0 .46em #ffc21c88;animation:gimelWin .65s cubic-bezier(.35,.26,.13,1.4)}
+@keyframes gimelWin{0%{transform:scale(.65) rotate(-7deg);opacity:.4}75%{transform:scale(1.21) rotate(3deg)}100%{transform:scale(1.11)}}
+#teamPlaces{position:absolute;inset:0}
+.teamSeat{
+ --spread:16%;--seatSize:min(21vw,31vh);position:absolute;isolation:isolate;
+ left:17.4%;top:calc(43% + var(--row)*var(--spread));width:var(--seatSize);height:calc(var(--seatSize)*.60);
+ transform:translate(-50%,-50%);font-size:calc(var(--seatSize)*.108);line-height:1
+}
+.teamSeat.right{left:82.6%}
+#dreidelBoard:is([data-count="5"],[data-count="6"]) .teamSeat{--seatSize:min(20.5vw,27.4vh)}
+.teamSeat[data-rows="3"]{--spread:21.8%}
+.teamSeat[data-rows="3"] .beam{height:97%}
+.teamSeat[data-rows="3"] .beam:after{top:16%}
+.teamSeat .coinArt{position:absolute;width:58%;height:64%;left:21%;bottom:34%;margin:0;z-index:1}
+.teamSeat .coinArt .gelt{font-size:calc(var(--seatSize)*.11)}
+.teamSeat:before,.teamSeat:after{content:"";position:absolute;border-radius:48% / 48%;width:100%;height:38%;left:0;bottom:20%}
+.teamSeat:before{background:linear-gradient(#fffdff,#b2dcff 68%,#7db3ed);box-shadow:0 -.07em 0 #fff,0 .1em 0 var(--shadow),0 .34em 0 var(--base),0 .5em 0 var(--shadow),0 .72em .49em #07163980}
+.teamSeat:after{inset:auto 8% 22%;width:84%;height:33%;box-shadow:inset 0 .14em .22em #29428450;background:linear-gradient(#83b5ea,#f4faff);opacity:.74}
+.teamBase{position:absolute;z-index:2;display:flex;align-items:center;justify-content:space-between;left:3%;width:94%;bottom:0;height:40%;border:2px solid var(--light);border-radius:.62em;color:white;background:linear-gradient(175deg,var(--base) 52%,var(--shadow) 168%);box-shadow:inset 0 .07em .03em #ffffff4f,0 .15em var(--shadow),0 .27em .32em #03153187;text-shadow:0 .07em .06em #060c3880;font-family:Lilita,system-ui;font-weight:400}
+.teamBase>span{flex:1;white-space:nowrap;font-size:.95em}
+.teamBase strong{display:grid;place-items:center;background:#081f45;color:#fff;height:87%;min-width:27%;padding:0 .13em;margin-right:.07em;border-radius:.36em;font:normal 1.41em/1 Lilita,system-ui;box-shadow:inset 0 .1em .15em #020a20,0 .035em .025em #fff7}
+.teamSeat[data-team=Yellow] .teamBase{color:#421f07;text-shadow:0 .05em #fff783}
+.teamSeat[data-team=Orange] .teamBase{background:linear-gradient(#d74904,#ac2e00)}
+.teamSeat .beam{position:absolute;z-index:-1;left:-8%;width:116%;bottom:33%;height:125%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);background:linear-gradient(transparent,#fff29e45 48%,#ffea7ed6);opacity:0;transition:opacity .24s}
+.teamSeat.lit .beam{opacity:1}
+.teamSeat.lit:before{box-shadow:0 0 0 .13em #fffbc5,0 0 0 .23em #ffd426,0 .23em 1.55em .33em #ffc31ad9}
+.teamSeat.lit .teamBase{border-color:white;outline:.11em solid #ffdb40;outline-offset:.04em}
+.teamSeat.lit .teamBase strong{background:linear-gradient(#ffffb5,#ffcb22);color:#15264e;text-shadow:none;box-shadow:0 0 .1em #ffdd45}
+.teamSeat.lit .beam:after{content:"";display:block;position:absolute;left:50%;top:23%;width:.94em;height:.63em;transform:translateX(-50%);clip-path:polygon(0 0,50% 100%,100% 0);background:#fff689}
+.teamGame #potSide{--potSize:min(20vw,23.6vh);width:var(--potSize);left:50%;top:66%;height:calc(var(--potSize)*.62);isolation:isolate;display:flex;align-items:flex-end;justify-content:center;flex-direction:row;gap:.34em;font-size:calc(var(--potSize)*.148);color:white;line-height:1}
+.teamGame #potSide:before{content:"";position:absolute;inset:37% 0 4%;border-radius:10% 10% 32% 32% / 26% 26% 78% 78%;background:linear-gradient(95deg,#071e47,#1356a5 33%,#113f7c 71%,#061a47);box-shadow:inset 0 .15em #fff49e,0 .11em #ffbf26,0 .2em #843d06,0 .3em .35em #05133393}
+.teamGame #potSide:after{content:"";position:absolute;border-radius:50%;inset:26% -1% 51%;background:linear-gradient(#46240a,#975004);box-shadow:0 0 0 .12em #ffe37c,0 .16em #c46700;z-index:0}
+.teamGame #potSide .coinArt{width:58%;height:57%;left:21%;top:-13%;margin:0;position:absolute;z-index:1}
+.teamGame #potSide .gelt{font-size:calc(var(--potSize)*.103)}
+.teamGame #potLabel,.teamGame #potCount{padding:0;position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;height:48%;margin-bottom:3%;line-height:1;text-shadow:0 .05em .11em #010b24}
+.teamGame #potCount{font-size:1.34em;-webkit-text-stroke:0;color:#ffe256}
+#dreidelBoard .movingGelt{z-index:5}
+#winnerScene{position:relative;display:grid;place-items:center;padding-bottom:.62em}
+#winnerScene svg{width:auto;height:clamp(70px,14.5vh,148px);filter:drop-shadow(0 4px 1px #0a34762b);z-index:1;animation:trophy .6s ease-out}
+@keyframes trophy{0%{opacity:0;transform:translateY(23%) scale(.6)}70%{transform:translateY(-8%) scale(1.06)}}
+.ribbonBit{position:absolute;width:10px;height:16px;border-radius:2px;left:50%;top:80%;pointer-events:none}
+#studentList.celebrating{background:radial-gradient(ellipse at 50% 18%,#fff9d6 2%,#f6fbff 56%);border-color:#ffe899}
+.celebrating #listTitle{position:relative;color:#0a326d}
+#studentList.teamResults #classScores li{grid-template-columns:1.3em 1fr 4em 2.45em;border-left:7px solid var(--base)}
+#studentList.teamResults #classScores li>span:first-child{background:linear-gradient(var(--light),var(--base));border:1px solid #0001;box-shadow:0 3px var(--shadow);border-radius:.22em;text-indent:-1000px;width:.9em;height:.84em;overflow:hidden}
+#studentList.teamResults #classScores .leader{background:linear-gradient(to right,#fff4b2,#ffdc50)}
+@media(max-aspect-ratio:6/5){
+ .teamSeat{--seatSize:22vw;left:14.5%}
+ .teamSeat.right{left:85.5%}
+ #dreidelBoard:is([data-count="5"],[data-count="6"]) .teamSeat{--seatSize:min(22vw,27vh)}
+ .teamSeat[data-rows="3"]{--spread:19.2%}
+ .teamGame #spinningName{font-size:min(5.5vh,6.6vw)}
+ .teamGame #potSide{top:68%}
+}
+@media(max-aspect-ratio:17/20){
+ .teamGame .turnHead{top:10%}
+ .teamSeat{--seatSize:26vw;--spread:15.4%;left:15%;font-size:calc(var(--seatSize)*.11)}
+ .teamSeat.right{left:85%}
+ #dreidelBoard:is([data-count="5"],[data-count="6"]) .teamSeat{--seatSize:25vw}
+ .teamGame #spinningName{font-size:clamp(25px,7vw,48px)}
+ .teamGame #spinningAction{font-size:clamp(15px,3.9vw,22px)}
+ .teamGame #potSide{--potSize:24vw;top:64%}
+ .teamGame #potSide .coinArt{width:62%;left:19%}
+ .teamSeat .teamBase{border-width:1px}
+ .teamSeat .teamBase>span{font-size:.91em}
+}
+@media(max-width:640px){
+ .teamGame header{--tool:35px;--pad:10px}
+ .teamBase .teamWord{display:none}
+ .teamSeat .teamBase>span{font-size:1.2em}
+ .teamSeat .teamBase strong{font-size:1.58em}
+ .teamSeat .teamBase{height:47%;padding-left:1px;bottom:-6%}
+ .teamGame #gameInfo,.teamGame .tools{gap:6px}
+ .teamGame #endTeams{font-size:13px;padding:0 .72em;height:35px}
+ .teamGame #counter{font-size:13px;position:absolute;top:calc(100% + 5px);left:0}
+ .teamGame #steps{display:none}
+}
+@media(max-height:580px) and (orientation:landscape){
+ .teamGame #potSide{--potSize:23vh;top:66%}
+ .teamGame #endTeams{font-size:14px}
+ .teamGame #spinningName{font-size:6.4vh}
+ .teamGame #spinningAction{font-size:4.3vh}
+ .teamGame .turnHead{top:2%;left:29%;width:42%}
+ .teamGame #letterKey{width:65vw}
+}
+@media(max-height:780px){
+ #classSetup{padding-block:18px}
+ #classMode{margin:.58em 0 .64em}
+ #classForm #teamCount{margin-bottom:.6em}
+ #classForm fieldset{margin:.68em 0 1em}
+ #classForm #tokenChoice button{padding-block:7px}
+ #classSetup .howLink{margin-top:.75em}
+ #classSetup #startClass{--size:49px}
+ #spinTotal{margin-bottom:.3em}
+}
+@media(orientation:landscape) and (min-width:540px) and (max-height:580px){
+ #classSetup:has(#teamMode[aria-pressed=true]){width:min(740px,95vw);padding:10px 22px;font-size:15px}
+ #classForm:has(#teamMode[aria-pressed=true]){display:grid;grid-template-columns:1.1fr 1fr;column-gap:4%;align-items:center}
+ #classForm #classMode:has(#teamMode[aria-pressed=true]){grid-column:1 / -1;margin:5px auto 6px;width:min(370px,75%)}
+ #classForm #classMode:has(#teamMode[aria-pressed=true]) button{padding-block:4px}
+ #teamSetup{grid-row:2/4}
+ #classForm #teamCount{margin:0 0 6px}
+ #teamSetup .stepper{margin:3px auto 6px}
+ #teamSetup .stepper button,#rounds{height:38px;font-size:23px}
+ #teamSetup .stepper button{width:38px}
+ #teamCount button{font-size:20px;padding:5px 2px}
+ #spinTotal{font-size:14px}
+ #teamSetup:not([hidden])~fieldset{margin:0 0 8px}
+ #teamSetup:not([hidden])~fieldset #tokenChoice button{font-size:14px;gap:4px}
+ #teamSetup:not([hidden])~#startClass{--size:43px}
+ #classSetup:has(#teamMode[aria-pressed=true]) .howLink{margin-top:6px}
+ .teamGame #steps{display:none}
+}
+@media(max-width:780px) and (orientation:landscape){
+ .teamGame header{--tool:34px;--pad:9px}
+ .teamGame #gameInfo,.teamGame .tools{gap:5px}
+ .teamGame #endTeams{font-size:13px;padding:0 .6em}
+ .teamGame #endTeams svg{display:none}
+ .teamGame #counter{font-size:13px}
+}
+@media(max-width:580px) and (orientation:landscape){
+ .teamGame #endTeams{font-size:12px}
+ .teamGame #spinningName{font-size:4.1vw}
+ .teamGame #spinningAction{font-size:2.65vw}
+ .teamGame .turnHead{left:25%;width:43%}
+}
