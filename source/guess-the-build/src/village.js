@@ -3,6 +3,8 @@ import {P,recipes} from './models.js'
 import {shape,createTexture} from './renderer.js'
 import {ease,clamp} from './perform.js'
 import {drawSky,drawShow} from './winter.js'
+import {trainAngle,track,trackTangent,buildTrack,buildLandscape,placeCamera,drawRideSky} from './railway.js'
+export {railX,railZ} from './railway.js'
 
 const pi=Math.PI,tau=2*pi,up=new T.Vector3(0,1,0)
 const V=(...a)=>new T.Vector3(...a)
@@ -19,16 +21,15 @@ const positions={
 }
 const glass=['#ffbc57','#ffed9a','#ffecc3']
 const glowOff=new T.Color('#27395e')
-export const railX=29,railZ=22.15
-const track=a=>[railX*Math.sin(a),railZ*Math.cos(a)]
-function trackTangent(a){return Math.atan2(railZ*Math.sin(a),railX*Math.cos(a))}
-
 // Bake repeated building details into shared instanced batches. The moving
 // train and the sleigh each have a transform independent of the landscape.
 export class Village{
  constructor(){
   this.scene=new T.Scene()
   this.camera=new T.OrthographicCamera(-1,1,1,-1,.1,245)
+  this.engineCamera=new T.PerspectiveCamera(69,1,.16,175)
+  this.engineCamera.userData.railway=true
+  this.haze=new T.Fog(0x87b3eb,19,75)
   const sun=new T.DirectionalLight(0xffebca,2.17)
   sun.position.set(-22,34,19)
   const rim=new T.DirectionalLight(0x97caff,1.37)
@@ -122,22 +123,21 @@ export class Village{
  buildTown(){
   const g=this.ground
   const block=(...a)=>this.box(g,...a),cyl=(...a)=>this.round(g,...a)
+  // The base lies entirely beneath the extended snow in the ride. Exclude
+  // it there to avoid rasterizing overlapping full-screen disks.
+  const base=this.platform=this.layer('platform')
   // Enameled, gold-edged base of the winter music box.
   for(const [y,r,h,c] of [[-2.52,31.62,.53,'navy'],[-2.14,32,.3,'gold'],[-1.39,31.98,1.24,'#13549e'],[-.76,32.19,.25,'#edaf40'],[-.32,32.3,.68,'snow']]){
-   cyl(0,y,0,r,h,r*.79,c,1,96)
+   this.round(base,0,y,0,r,h,r*.79,c,1,96)
   }
   for(let i=0;i<98;i++){
    const a=i*tau/98
-   block(32*Math.sin(a),-1.4,25.26*Math.cos(a),.36,.36,.26,i%2?'ice':'lemon',a,pi/4,true)
+   this.box(base,32*Math.sin(a),-1.4,25.26*Math.cos(a),.36,.36,.26,i%2?'ice':'lemon',a,pi/4,true)
    cyl(31.3*Math.sin(a),.13,24.65*Math.cos(a),.37,.24,.37,'snow',1,9)
   }
+  this.seal(base)
   // Railway and sleepers surround the square.
-  for(let i=0;i<112;i++){
-   const a=tau*i/112,[x,z]=track(a),yaw=trackTangent(a)
-   const length=tau*Math.hypot(railX*Math.cos(a),railZ*Math.sin(a))/112
-   block(x,.13,z,.63,.24,3.6,'wood',yaw)
-   for(const s of [-1,1])block(x+s*1.265*Math.sin(yaw),.33,z+s*1.265*Math.cos(yaw),length*1.15,.21,.24,'#465675',yaw)
-  }
+  buildTrack(this,g)
   // Frosted town square, footpaths and footprints.
   cyl(0,.043,-3.4,7.58,.106,7.58,'#aacaed',1,48)
   cyl(0,.099,-3.4,6.4,.12,6.4,'#dfedfc',1,48)
@@ -175,6 +175,17 @@ export class Village{
    cap('snow',span+.09,high+.58,.7,d+1.32,'snow')
    put(0,.39,0,w+.26,.74,d+.27,roof)
    for(const side of [-1,1])put(side*(half-.22),(h-.22)/2,d/2,.56,h-.22,.4,roof)
+   // The back walls face the track. Recessed warm windows sit just
+   // proud of the wall, under the roof overhang.
+   for(const u of [-w*.235,w*.235]){
+    const y=h*.54
+    put(u,y,-d/2-.07,1.99,2.48,.19,roof)
+    put(u,y,-d/2-.19,1.63,2.12,.128,glass[number%3],0,true,number)
+    put(u,y,-d/2-.28,.15,2.23,.11,roof)
+    put(u,y,-d/2-.28,1.72,.15,.11,roof)
+    put(u,y-1.22,-d/2-.24,2.13,.2,.43,'snow')
+    this.halo(g,x+u*s,y*s,z-(d/2+.29)*s,3.15*s,.39,number)
+   }
    const front=d/2+.16
    put(0,h+.85,front,1.19,1.28,.28,'#ffdb75',pi/4,true,number)
    put(-w*.28,high-.83,-1.21,1.37,4.43,1.39,'#a04d40')
@@ -243,22 +254,37 @@ export class Village{
   this.clock=0;this.lastDraw=-1;this.points=[]
   for(const [id,g] of this.models)g.visible=ids.has(id)
  }
- update(stage,flakes,burst,w,h,t,show,calm){
-  const renderer=stage.renderer,cam=this.camera,ar=w/h
-  if(this.lastDraw>=0&&this.w===w&&this.h===h&&this.lastCalm===calm&&this.lastShow===show&&this.oldView===this.yaw+':'+this.pitch&&t>=this.lastDraw&&t-this.lastDraw<(calm&&!show?1:(renderer.software?.07:.026)))return
+ update(stage,flakes,burst,w,h,t,show,calm,look=null,railTime=calm?0:t){
+  const riding=!!look&&!show&&this.ids.has('train')
+  const renderer=stage.renderer,cam=riding?this.engineCamera:this.camera,ar=w/h
+  const view=riding?'ride:'+look.side+':'+look.down: this.yaw+':'+this.pitch
+  if(this.lastDraw>=0&&this.w===w&&this.h===h&&this.lastCalm===calm&&this.lastShow===show&&this.oldView===view&&t>=this.lastDraw&&t-this.lastDraw<(calm&&!show&&!riding?1:renderer.software?(riding?.034:.07):riding?.011:.026))return
   this.lastDraw=t;this.w=w;this.h=h;this.lastCalm=calm;this.lastShow=show
-  this.oldView=this.yaw+':'+this.pitch
+  this.oldView=view
+  const trainAt=trainAngle(railTime,show)
+  // Removing the entire locomotive group also excludes its shadow,
+  // windows, and trim on both graphics paths. The train clock keeps running.
+  this.models.get('train').visible=this.ids.has('train')&&!riding
+  if(riding&&!this.landscape)this.landscape=buildLandscape(this)
+  if(this.landscape)this.landscape.visible=riding
+  this.platform.visible=!riding
+  this.scene.fog=riding?this.haze:null
   const r=calm?0:t,walk=show&&!calm?ease(r/5.5):1
   const pitch=show?.58-.25*(1-walk):this.pitch
   const yaw=show?-.34*(1-walk)+.13*Math.sin(r*.32):this.yaw
   const frame=Math.max(70/ar,50.5+Math.max(0,pitch-.53)*37)
   const H=frame*(.53+.47*walk),W=H*ar
   const center=show?4.85-.59*(1-walk):2.45
-  Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2})
-  cam.position.set(99*Math.cos(pitch)*Math.sin(yaw),99*Math.sin(pitch)+center,99*Math.cos(pitch)*Math.cos(yaw))
-  cam.lookAt(0,center,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+  if(riding){
+   placeCamera(cam,trainAt,ar,look)
+   drawRideSky(flakes,w,h,cam)
+  }else{
+   Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2})
+   cam.position.set(99*Math.cos(pitch)*Math.sin(yaw),99*Math.sin(pitch)+center,99*Math.cos(pitch)*Math.cos(yaw))
+   cam.lookAt(0,center,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   drawSky(flakes,w,h,r,show)
+  }
   const cue=show&&!calm?t:40
-  drawSky(flakes,w,h,r,show)
   const fly=show&&!calm?ease((t-4.35)/1.78)*ease((16.76-t)/1.95):0
   // Keep Santa above the roofline, then make room for the sign.
   const angle=show?ease((r-4.35)/12.41)*tau:0
@@ -271,10 +297,10 @@ export class Village{
    if(!g.visible)continue
    if(g.k){
     const [x,y,z,s,a]=positions[id]
-    let scale=!calm&&!show&&id===this.latest?(.06+.94*ease(t/.58)+.08*Math.sin(clamp((t-.56)/.38)*pi)):1
+    let scale=!calm&&!show&&!riding&&id===this.latest?(.06+.94*ease(t/.58)+.08*Math.sin(clamp((t-.56)/.38)*pi)):1
     g.matrix.copy(g.base)
     if(id==='train'){
-     const angle=(r*(show?.34:.175)-.58)%tau
+     const angle=trainAt
      const [xx,zz]=track(angle)
      g.matrix.copy(pose(xx,.072,zz,s,trackTangent(angle)))
     }
@@ -300,7 +326,7 @@ export class Village{
      const depth=g.matrix.elements[12]*Math.sin(yaw)+g.matrix.elements[14]*Math.cos(yaw)
      g.steam=ease((depth+5)/6)
     }
-    if(!show){
+    if(!show&&!riding){
      const base=point.set(0,g.k.h*.43,0).applyMatrix4(g.matrix).project(cam)
      const X=(1+base.x)*w/2,Y=(1-base.y)*h/2
      const wide={sleigh:18.4,house:14,menorah:20,train:19,nutcracker:9,tree:13}[id]||11
@@ -324,7 +350,8 @@ export class Village{
   if(renderer.software)renderer.radius=32
   renderer.render(this.scene,cam)
   if(renderer.software)renderer.radius=stage.k.r
-  drawShow(burst,w,h,t,show,calm,cam,this.models)
+  if(riding)burst.clearRect(0,0,w,h)
+  else drawShow(burst,w,h,t,show,calm,cam,this.models)
   this.lastDraw=t
  }
 }

@@ -1,6 +1,6 @@
 // Software path for machines where school policy or device drivers disable
 // WebGL. It projects the same 3D meshes and resolves occlusion per pixel.
-import {Matrix4,Vector3,Color} from 'three'
+import {Matrix4,Vector3,Color,Frustum,Sphere} from 'three'
 const local=new Matrix4(),world=new Matrix4(),vp=new Matrix4(),screen=new Matrix4()
 const vector=new Vector3(),base=new Color()
 const norm=x=>Math.min(255,Math.max(0,x))
@@ -18,9 +18,22 @@ function tri(buf,zbuf,width,height,A,i,j,k){
  const ar=A[i+3],ag=A[i+4],ab=A[i+5]
  const br=A[j+3]-ar,bg=A[j+4]-ag,bb=A[j+5]-ab
  const cr=A[k+3]-ar,cg=A[k+4]-ag,cb=A[k+5]-ab
+ // Close to the lens, narrow rail faces can have a screen-sized
+ // bounding rectangle. Only visit the covered part of each scan line.
+ const scan=(x1-x0)*(y1-y0)>1024
  for(let y=y0;y<=y1;y++){
-  let u=(x0-ax)*a+(y-ay)*b,v=(x0-ax)*c+(y-ay)*d,p=y*width+x0
-  for(let x=x0;x<=x1;x++,p++,u+=a,v+=c){
+  let left=x0,right=x1
+  if(scan){
+   const u=(y-ay)*b-ax*a,v=(y-ay)*d-ax*c
+   if(a>0)left=Math.max(left,Math.floor(-u/a))
+   else if(a<0)right=Math.min(right,Math.ceil(-u/a))
+   if(c>0)left=Math.max(left,Math.floor(-v/c))
+   else if(c<0)right=Math.min(right,Math.ceil(-v/c))
+   if(a+c<0)left=Math.max(left,Math.floor((1-u-v)/(a+c)))
+   else if(a+c>0)right=Math.min(right,Math.ceil((1-u-v)/(a+c)))
+  }
+  let u=(left-ax)*a+(y-ay)*b,v=(left-ax)*c+(y-ay)*d,p=y*width+left
+  for(let x=left;x<=right;x++,p++,u+=a,v+=c){
    if(u<-.0001||v<-.0001||u+v>1.0001)continue
    const depth=z+u*dz0+v*dz1
    if(depth>zbuf[p])continue
@@ -28,6 +41,27 @@ function tri(buf,zbuf,width,height,A,i,j,k){
    buf[p]=0xff000000|(ab+u*bb+v*cb)<<16|(ag+u*bg+v*cg)<<8|(ar+u*br+v*cr)
   }
  }
+}
+// The onboard camera can pass *through* the bounds of a whole track or
+// ground mesh. Clip just the near-plane triangles in homogeneous space
+// before dividing by depth. Negative reciprocal depth interpolates across
+// the screen correctly even for the very large snowfield triangles.
+const frustum=new Frustum(),sphere=new Sphere(),clipped=new Float32Array(4*6)
+function nearTriangle(renderer,w,h,points,depths,near,a,b,c){
+ let length=0
+ for(let i=c,j=a,edge=0;edge<3;edge++,i=j,j=edge===1?b:c){
+  const s=i*6,t=j*6,da=depths[i],db=depths[j]
+  if((da>=near)!==(db>=near)){
+   const f=(near-da)/(db-da),u=(da>=near?da:1)*(1-f),v=(db>=near?db:1)*f
+   clipped[length++]=(points[s]*u+points[t]*v)/near
+   clipped[length++]=(points[s+1]*u+points[t+1]*v)/near
+   clipped[length++]=-1/near
+   for(let k=3;k<6;k++)clipped[length++]=points[s+k]*(1-f)+points[t+k]*f
+  }
+  if(db>=near)for(let k=0;k<6;k++)clipped[length++]=points[t+k]
+ }
+ if(length>=18)tri(renderer.rgba,renderer.depth,w,h,clipped,0,6,12)
+ if(length===24)tri(renderer.rgba,renderer.depth,w,h,clipped,0,12,18)
 }
 export class Software{
  constructor(canvas){
@@ -52,7 +86,9 @@ export class Software{
   this.rgba.fill(0);this.depth.fill(1e6)
   const key=scene.children.find(l=>l.isDirectionalLight).color
   const tintR=.75+key.r*.25,tintG=.75+key.g*.25,tintB=.75+key.b*.25
-  const ortho=camera.isOrthographicCamera
+  const ortho=camera.isOrthographicCamera,ride=!!camera.userData?.railway
+  const near=camera.near,far=camera.far
+  if(ride)frustum.setFromProjectionMatrix(vp)
   const pixels=h*camera.projectionMatrix.elements[5]*.5/(ortho?1:camera.position.length())
   for(let root of scene.children){
    if(!root.visible||!root.isGroup)continue
@@ -61,28 +97,47 @@ export class Software{
     const g=mesh.geometry, P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index?.array
     const light=mesh.material.isMeshBasicMaterial,verts=P.length/3
     if(verts*6>this.temp.length)this.temp=new Float32Array(6*verts)
-    const points=this.temp
+    if(ride){
+     if(!g.boundingSphere)g.computeBoundingSphere()
+     if(!this.depths||this.depths.length<verts)this.depths=new Float64Array(verts)
+    }
+    const points=this.temp,depths=this.depths
     for(let p=0;p<mesh.count;p++){
      mesh.getMatrixAt(p,local)
      world.multiplyMatrices(mesh.matrixWorld,local)
+     if(ride&&!frustum.intersectsSphere(sphere.copy(g.boundingSphere).applyMatrix4(world)))continue
      screen.multiplyMatrices(vp,world)
      const m=screen.elements,n=world.elements
      mesh.getColorAt(p,base);base.convertLinearToSRGB()
      let red=base.r*255*tintR,green=base.g*255*tintG,blue=base.b*255*tintB
+     if(ride){
+      const fog=scene.fog
+      const k=Math.min(1,Math.max(0,(m[15]-fog.near)/(fog.far-fog.near)))
+      red+=(135-red)*k;green+=(179-green)*k;blue+=(235-blue)*k
+     }
      const inv=1/Math.max(.001,Math.hypot(n[0],n[1],n[2]))
      for(let q=0,v=0;q<P.length;q+=3,v+=6){
       const x=P[q],y=P[q+1],z=P[q+2],depth=m[3]*x+m[7]*y+m[11]*z+m[15]
-      points[v]=w*.5*(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/depth)
-      points[v+1]=h*.5*(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/depth)
-      points[v+2]=ortho?m[2]*x+m[6]*y+m[10]*z+m[14]:depth
+      if(ride){
+       const div=depth>=near?1/depth:1
+       depths[q/3]=depth
+       points[v]=w*.5*(depth+m[0]*x+m[4]*y+m[8]*z+m[12])*div
+       points[v+1]=h*.5*(depth-m[1]*x-m[5]*y-m[9]*z-m[13])*div
+       points[v+2]=-div
+      }else{
+       points[v]=w*.5*(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/depth)
+       points[v+1]=h*.5*(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/depth)
+       points[v+2]=ortho?m[2]*x+m[6]*y+m[10]*z+m[14]:depth
+      }
       if(light){points[v+3]=red;points[v+4]=green;points[v+5]=blue;continue}
       const u=N[q],r=N[q+1],t=N[q+2]
       const w1=n[0]*u+n[4]*r+n[8]*t,w2=n[1]*u+n[5]*r+n[9]*t,w3=n[2]*u+n[6]*r+n[10]*t
-      const mult=ortho?1/(Math.sqrt(w1*w1+w2*w2+w3*w3)||1):inv
+      const mult=ortho||ride?1/(Math.sqrt(w1*w1+w2*w2+w3*w3)||1):inv
       const nx=w1*mult,ny=w2*mult,nz=w3*mult
       const sun=unit(-.48*nx+.73*ny+.48*nz)
       const fill=unit(.71*nx+.32*ny+.62*nz)
-      const spec=unit(-.35*nx+.51*ny+.78*nz)**32*58
+      let spec=unit(-.35*nx+.51*ny+.78*nz)
+      spec*=spec;spec*=spec;spec*=spec;spec*=spec;spec*=spec;spec*=58
       const f=.53+.5*sun+.14*fill+.095*ny
       points[v+3]=norm(red*f+spec)
       points[v+4]=norm(green*(f+.012)+spec)
@@ -91,7 +146,9 @@ export class Software{
      const length=I?I.length:verts
      for(let h0=0;h0<length;h0+=3){
       const a=I?I[h0]:h0,b=I?I[h0+1]:h0+1,c=I?I[h0+2]:h0+2
-      tri(this.rgba,this.depth,w,h,points,a*6,b*6,c*6)
+      if(ride&&(depths[a]<near||depths[b]<near||depths[c]<near)){
+       if(depths[a]>=near||depths[b]>=near||depths[c]>=near)nearTriangle(this,w,h,points,depths,near,a,b,c)
+      }else tri(this.rgba,this.depth,w,h,points,a*6,b*6,c*6)
      }
     }
    }
@@ -111,7 +168,7 @@ export class Software{
     a.addColorStop(0,'rgba(16,37,95,.48)');a.addColorStop(1,'rgba(20,55,105,0)')
     ctx.fillStyle=a;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
    }
-  }else{
+  }else if(!ride){
   const center=vector.set(0,0,0).project(camera)
   const centerX=w*.5*(1+center.x),centerY=h*.5*(1-center.y)
   ctx.translate(centerX,centerY)
@@ -128,8 +185,19 @@ export class Software{
   ctx.globalCompositeOperation='lighter'
   for(const root of scene.children)if(root.visible&&root.isGroup)for(let sprite of root.children){
    if(!sprite.isSprite||!sprite.visible)continue
-   vector.setFromMatrixPosition(sprite.matrixWorld).project(camera)
-   const sx=(1+vector.x)*w/2,sy=(1-vector.y)*h/2,r=pixels*sprite.scale.x*.58*root.matrixWorld.getMaxScaleOnAxis()
+   vector.setFromMatrixPosition(sprite.matrixWorld)
+   let spritePixels=pixels
+   if(ride){
+    vector.applyMatrix4(camera.matrixWorldInverse)
+    if(vector.z>=-.65||vector.z< -far)continue
+    const depth=-vector.z
+    spritePixels=h*camera.projectionMatrix.elements[5]*.5/depth
+    vector.applyMatrix4(camera.projectionMatrix)
+    if(Math.abs(vector.x)>1.4||Math.abs(vector.y)>1.4)continue
+    const ix=Math.floor((1+vector.x)*w*.5),iy=Math.floor((1-vector.y)*h*.5)
+    if(ix>=0&&ix<w&&iy>=0&&iy<h&&this.depth[iy*w+ix]<-1/(depth-.54))continue
+   }else vector.project(camera)
+   const sx=(1+vector.x)*w/2,sy=(1-vector.y)*h/2,r=spritePixels*sprite.scale.x*.58*root.matrixWorld.getMaxScaleOnAxis()
    if(!r)continue
    ctx.globalAlpha=Math.min(1,sprite.material.opacity*(ortho?.9:1.25))
    const light=ctx.createRadialGradient(sx,sy,0,sx,sy,r)
@@ -137,6 +205,7 @@ export class Software{
    ctx.fillStyle=light;ctx.fillRect(sx-r,sy-r,r*2,r*2)
   }
   ctx.restore()
+  if(ride)return
   ctx.save()
   ctx.globalCompositeOperation='destination-over'
   vector.set(0,ortho?-2.65:-1.37,0).project(camera)

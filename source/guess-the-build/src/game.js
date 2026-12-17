@@ -152,6 +152,7 @@ function renderUI(){
  vis('cover',intro);vis('intro',intro)
  vis('gameInfo',!intro);vis('controls',!intro);vis('prompt',!intro)
  vis('visit',done);vis('sing',done);vis('hint',!done);vis('songHint',done)
+ vis('rideTrain',done&&(tour.active?earned.has('train'):kit.id==='train'))
  vis('singNext',done)
  if(done){
   const track=singer.match(kit.id)
@@ -219,6 +220,15 @@ function next(){
  if(round===order.length-1)enterTown(true)
  else{round++;load()}
 }
+function boardTrain(){
+ if(mode!=='done'||!earned.has('train')||singer.active)return
+ if(!tour.active){
+  if(kit.id!=='train')return
+  enterTown()
+ }
+ tour.toggleRide()
+}
+key('rideTrain',boardTrain)
 key('visit',()=>enterTown())
 key('sing',sing);key('start',start);key('pause',pause);key('finish',finish);key('next',next)
 key('songHint',()=>{
@@ -283,7 +293,9 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Escape')singer.close()
   return
  }
+ if(e.code==='KeyR'){boardTrain();return}
  if(tour.active){
+  if(tour.riding&&e.code==='Space'){e.preventDefault();tour.pauseRide();return}
   if(e.code==='Escape'||e.code==='KeyV')tour.back()
   else if(e.code==='KeyN')tour.next()
   else if(e.code==='ArrowLeft'||e.code==='ArrowRight')tour.turn(e.code==='ArrowRight'?.16:-.16,0)
@@ -295,6 +307,9 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyF')finish()
  if(e.code==='KeyN')next()
  if(['ArrowLeft','ArrowRight'].includes(e.code))stage.yaw+=e.code==='ArrowRight'?.22:-.22
+})
+document.addEventListener('keyup',e=>{
+ if(tour.riding&&(e.code==='ArrowLeft'||e.code==='ArrowRight'))tour.center()
 })
 let pointer
 const cv=$('stage')
@@ -315,7 +330,7 @@ cv.onpointermove=e=>{
  stage.tip=clamp(stage.tip+(e.clientY-pointer.y)*.0023,-.15,.26)
  pointer.x=e.clientX;pointer.y=e.clientY
 }
-cv.onlostpointercapture=()=>{pointer=null;stage.dragging=false;stage.lastTouch=life}
+cv.onlostpointercapture=()=>{pointer=null;stage.dragging=false;stage.lastTouch=life;if(tour.riding)tour.center()}
 cv.ondblclick=()=>{if(tour.active&&!singer.active)tour.resetView();stage.yaw=0;stage.tip=0}
 const flakes=$('flakes').getContext('2d'), burst=$('burst').getContext('2d')
 const drift=Array.from({length:192},()=>[Math.random(),Math.random(),Math.random(),Math.random()*7])

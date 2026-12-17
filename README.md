@@ -63,9 +63,11 @@ Students call out guesses as ten 3D models take shape. Press **Finish build** fo
 
 Each model has its own celebration. Choose **Mystery Colors** in **Game settings** to build in white and reveal the colors at the end. After a round, choose **Visit village** or press **V**. Tap any completed model to hear its music. After the tenth build, choose **Grand finale** to watch the village light up to a short medley of “I Have a Little Dreidel” and “Jingle Bells.”
 
+Once you build the Christmas train, choose **Ride the train** on the finished build or in the village for a first-person trip around the track. Drag to look around and release to face forward. Use **Space** to pause or resume, **Whistle** to sound the engine, and **Village view** to get off. **R** switches between the ride and the village. The train’s music button still plays *Sleigh Ride*.
+
 Choose **Play Dreidel** on the title screen. **Teams** starts with four teams and six rounds for 24 spins. Choose 2–6 teams, 1–30 rounds, and gold coins or chocolate gelt. Have a new student spin for each team every round. Choose **End game** to see results early. **Individual** supports 2–60 students with one spin each and optional first names. Names clear on exit.
 
-The files in `apps/guess-the-build/` match the published project at commit `cffc6880c59619d9b5d6e3510d61dbf1ef9d0ecb`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
+The files in `apps/guess-the-build/` match the published project at commit `c60e5dd4d39f84f7536cfe2f812dd97f0cfdb543`. Music, fonts, scenes and sound effects load locally. The source modules, tests and build tools are in `source/guess-the-build/`.
 
 ## Grand Musical Parade cabinet
 

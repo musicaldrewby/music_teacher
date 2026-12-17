@@ -686,3 +686,47 @@ html.calm *,html.calm *:before{animation:none!important;transition:none!importan
  .teamGame #spinningAction{font-size:2.65vw}
  .teamGame .turnHead{left:25%;width:43%}
 }
+
+/* Train rides share the village clock. Keep controls above the horizon. */
+#rideTrain,#villageView,#whistle{width:auto;aspect-ratio:auto;gap:.48em;padding-inline:.94em;height:var(--tool);font-size:clamp(16px,2.2vh,23px);border-radius:40px}
+#rideTrain svg,#villageView svg,#whistle svg{width:1.42em;height:1.22em;stroke-width:2}
+#rideTrain{position:absolute;left:0;top:calc(100% + 24px + clamp(40px,5.8vh,59px));height:clamp(40px,5.8vh,59px);border:2px solid #ffefad;box-shadow:0 3px #790d24,0 6px 10px #05153366,inset 0 2px #ffffff42;background:linear-gradient(#d73236,#ab1121);text-shadow:0 2px #750d23;color:#fff9ec}
+[data-tour] #rideTrain{top:calc(100% + 12px)}
+#rideControls{display:flex;gap:calc(var(--tool)*.21)}
+#villageView{background:linear-gradient(#13877f,#004957);border-color:#9ffde4}
+#whistle{border-color:#ffec99;box-shadow:0 3px #9f5314;background:linear-gradient(#ffec6f,#ffbd22);color:var(--ink)}
+#whistle:disabled{filter:grayscale(.9);opacity:.64}
+[data-tour=ride] :is(#gameInfo,#villageTitle,#places,#tourFoot,#settings){display:none!important}
+[data-tour=ride] #stage:active{cursor:grabbing}
+@media(max-aspect-ratio:11/10),(max-width:780px){
+ #rideTrain{top:calc(100% + 55px);font-size:15px;height:38px}
+ [data-tour] #rideTrain{top:calc(100% + 8px)}
+}
+@media(max-width:700px),(max-height:540px){
+ #rideTrain{top:calc(100% + 12px);height:38px;font-size:15px}
+ [data-tour] #rideTrain{position:static}
+ #villageView,#whistle{font-size:16px}
+}
+@media(max-aspect-ratio:13/10) and (min-width:540px) and (min-height:561px){
+ #gameInfo:has(#rideTrain:not([hidden])) :is(#visit,#rideTrain){position:static;height:clamp(38px,4.6vw,48px);font-size:clamp(15px,1.8vw,19px);padding-inline:.75em}
+}
+@media(max-aspect-ratio:13/10) and (max-width:860px) and (min-height:561px){
+ #app:not([data-tour]) #gameInfo:has(#rideTrain:not([hidden])) #counter{display:none}
+}
+@media(max-width:539px) and (orientation:portrait){
+ #app:not([data-tour]) #rideTrain{position:fixed;top:calc(11.3vh + min(8.5vh,10vw) + 8px);left:50%;translate:-50% 0}
+}
+@media(max-width:540px){
+ [data-tour=ride] header{--tool:clamp(36px,9.4vw,44px);--pad:10px}
+ #whistle span{display:none}
+ #whistle{padding:0;width:var(--tool)}
+ #whistle svg{width:1.44em;height:1.3em}
+ #villageView{font-size:15px;padding:0 .75em}
+ [data-tour] #rideTrain{gap:.32em;padding-inline:.7em}
+}
+@media(max-width:374px){
+ [data-tour] header,[data-mode=done] header{--tool:35px;--pad:8px}
+ [data-mode=done] #visit{gap:.25em;padding-inline:.63em}
+ [data-tour] .tools,[data-tour] #gameInfo,#rideControls{gap:5px}
+ #villageView{font-size:14px}
+}
